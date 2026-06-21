@@ -189,7 +189,7 @@ export function Stats() {
                   paddingAngle={2}
                   dataKey="value"
                   label={({ name, percent }) =>
-                    `${name} ${(percent * 100).toFixed(1)}%`
+                    `${name} ${((percent || 0) * 100).toFixed(1)}%`
                   }
                   labelLine={false}
                 >
@@ -258,7 +258,7 @@ export function Stats() {
                       borderRadius: "8px",
                       color: "#e2e8f0",
                     }}
-                    formatter={(value: number) => [`${value} 次`, `整改次数`]}
+                    formatter={(value) => [`${value} 次`, `整改次数`]}
                     labelFormatter={(label, payload: any) =>
                       `${label} - ${payload[0]?.payload?.frameNumber || ""}`
                     }
@@ -326,7 +326,7 @@ export function Stats() {
                     borderRadius: "8px",
                     color: "#e2e8f0",
                   }}
-                  formatter={(value: number) => [`${value} 次`, `换车次数`]}
+                  formatter={(value) => [`${value} 次`, `换车次数`]}
                   labelFormatter={(label, payload: any) =>
                     `${label} - ${payload[0]?.payload?.discipline || ""}`
                   }

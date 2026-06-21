@@ -10,7 +10,7 @@ import { buildStatsPassRate } from "../../shared/rules";
 
 const router = Router();
 
-router.get("/pass-rate", (req: Request, res: Response) => {
+router.get("/pass-rate", (_req: Request, res: Response) => {
   const result = db
     .prepare(
       `SELECT 
@@ -32,7 +32,7 @@ router.get("/pass-rate", (req: Request, res: Response) => {
   res.json(stats);
 });
 
-router.get("/rectify-count", (req: Request, res: Response) => {
+router.get("/rectify-count", (_req: Request, res: Response) => {
   const rows = db
     .prepare(
       `SELECT 
@@ -88,7 +88,7 @@ router.get("/adjust-history/:athleteId", (req: Request, res: Response) => {
   res.json(result);
 });
 
-router.get("/adjust-history", (req: Request, res: Response) => {
+router.get("/adjust-history", (_req: Request, res: Response) => {
   const rows = db
     .prepare(
       `SELECT ah.*, a.name as athlete_name, b.frame_number
@@ -146,7 +146,7 @@ router.get("/adjust-history", (req: Request, res: Response) => {
   res.json(result);
 });
 
-router.get("/bike-change-count", (req: Request, res: Response) => {
+router.get("/bike-change-count", (_req: Request, res: Response) => {
   const rows = db
     .prepare(
       `SELECT 

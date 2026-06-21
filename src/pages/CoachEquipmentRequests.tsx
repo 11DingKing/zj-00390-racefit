@@ -359,22 +359,28 @@ export function CoachEquipmentRequests() {
                         Object.keys(INSPECTION_ITEM_LABELS) as Array<
                           keyof typeof INSPECTION_ITEM_LABELS
                         >
-                      ).map((key) => (
-                        <div key={key} className="p-2 rounded bg-slate-800/30">
-                          <p className="text-slate-500 mb-1">
-                            {INSPECTION_ITEM_LABELS[key]}
-                          </p>
-                          <p
-                            className={
-                              req.inspection.items[key].pass
-                                ? "text-race-green"
-                                : "text-race-red"
-                            }
+                      ).map((key) => {
+                        const inspection = req.inspection!;
+                        return (
+                          <div
+                            key={key}
+                            className="p-2 rounded bg-slate-800/30"
                           >
-                            {req.inspection.items[key].pass ? "通过" : "不通过"}
-                          </p>
-                        </div>
-                      ))}
+                            <p className="text-slate-500 mb-1">
+                              {INSPECTION_ITEM_LABELS[key]}
+                            </p>
+                            <p
+                              className={
+                                inspection.items[key].pass
+                                  ? "text-race-green"
+                                  : "text-race-red"
+                              }
+                            >
+                              {inspection.items[key].pass ? "通过" : "不通过"}
+                            </p>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

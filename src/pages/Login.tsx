@@ -1,54 +1,53 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Zap, User, Lock, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { authApi } from '@/lib/api';
-import { useAuthStore } from '@/store/auth';
-import type { UserRole } from '../../shared/types';
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Zap, User, Lock, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { authApi } from "@/lib/api";
+import { useAuthStore } from "@/store/auth";
 
-type RoleTab = 'coach' | 'technician';
+type RoleTab = "coach" | "technician";
 
 export function Login() {
-  const [role, setRole] = useState<RoleTab>('coach');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [role, setRole] = useState<RoleTab>("coach");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const { login } = useAuthStore();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
       const response = await authApi.login({ username, password });
-      
+
       if (response.user.role !== role) {
-        setError(`该账号不是${role === 'coach' ? '教练' : '技师'}账号`);
+        setError(`该账号不是${role === "coach" ? "教练" : "技师"}账号`);
         setLoading(false);
         return;
       }
 
       login(response.user, response.token);
-      navigate(role === 'coach' ? '/coach/dashboard' : '/tech/dashboard');
+      navigate(role === "coach" ? "/coach/dashboard" : "/tech/dashboard");
     } catch (err: any) {
-      setError(err.response?.data?.error || '登录失败，请检查账号密码');
+      setError(err.response?.data?.error || "登录失败，请检查账号密码");
     } finally {
       setLoading(false);
     }
   };
 
   const roleTabs: { key: RoleTab; label: string; hint: string }[] = [
-    { key: 'coach', label: '教练', hint: 'coach01 / coach123' },
-    { key: 'technician', label: '技师', hint: 'tech01 / tech123' },
+    { key: "coach", label: "教练", hint: "coach01 / coach123" },
+    { key: "technician", label: "技师", hint: "tech01 / tech123" },
   ];
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(16,185,129,0.15),transparent_50%),radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.1),transparent_50%)]" />
-      
+
       <div className="absolute inset-0 overflow-hidden">
         <div className="absolute inset-0 bg-grid-pattern bg-grid opacity-30" />
         <div className="absolute left-1/2 top-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-race-green/5 blur-3xl" />
@@ -59,7 +58,9 @@ export function Login() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-race-green to-race-blue shadow-lg shadow-race-green/20">
             <Zap className="h-8 w-8 text-white" />
           </div>
-          <h1 className="font-display text-3xl font-bold text-slate-100 mb-2">RACEFIT</h1>
+          <h1 className="font-display text-3xl font-bold text-slate-100 mb-2">
+            RACEFIT
+          </h1>
           <p className="text-slate-400">竞技赛场，差一克都不行</p>
         </div>
 
@@ -71,15 +72,15 @@ export function Login() {
                 type="button"
                 onClick={() => {
                   setRole(tab.key);
-                  setError('');
-                  setUsername(tab.key === 'coach' ? 'coach01' : 'tech01');
-                  setPassword(tab.key === 'coach' ? 'coach123' : 'tech123');
+                  setError("");
+                  setUsername(tab.key === "coach" ? "coach01" : "tech01");
+                  setPassword(tab.key === "coach" ? "coach123" : "tech123");
                 }}
                 className={cn(
-                  'flex-1 py-2.5 rounded-md text-sm font-medium transition-all duration-200',
+                  "flex-1 py-2.5 rounded-md text-sm font-medium transition-all duration-200",
                   role === tab.key
-                    ? 'bg-slate-700 text-slate-100 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? "bg-slate-700 text-slate-100 shadow-sm"
+                    : "text-slate-400 hover:text-slate-200",
                 )}
               >
                 {tab.label}
@@ -139,7 +140,7 @@ export function Login() {
                   登录中...
                 </>
               ) : (
-                `登录${role === 'coach' ? '教练' : '技师'}系统`
+                `登录${role === "coach" ? "教练" : "技师"}系统`
               )}
             </button>
           </form>

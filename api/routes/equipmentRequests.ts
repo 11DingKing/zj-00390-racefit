@@ -319,11 +319,9 @@ router.put("/:id/approve", (req: Request, res: Response) => {
 
   const now = new Date().toISOString();
 
-  const updateResult = db
-    .prepare(
-      `UPDATE equipment_requests SET status = 'approved', reviewed_by = ?, reviewed_at = ? WHERE id = ?`,
-    )
-    .run(reviewedBy || null, now, req.params.id);
+  db.prepare(
+    `UPDATE equipment_requests SET status = 'approved', reviewed_by = ?, reviewed_at = ? WHERE id = ?`,
+  ).run(reviewedBy || null, now, req.params.id);
 
   if (existing.old_bike_id) {
     db.prepare(`UPDATE bikes SET athlete_id = NULL WHERE id = ?`).run(
@@ -390,7 +388,7 @@ router.put("/:id/reject", (req: Request, res: Response) => {
   const now = new Date().toISOString();
 
   db.prepare(
-    `UPDATE equipment_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, reject_reason = ? WHERE id = ?`
+    `UPDATE equipment_requests SET status = 'rejected', reviewed_by = ?, reviewed_at = ?, reject_reason = ? WHERE id = ?`,
   ).run(reviewedBy || null, now, rejectReason, req.params.id);
 
   const row = db

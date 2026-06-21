@@ -553,27 +553,28 @@ export function TechEquipmentRequests() {
                     Object.keys(INSPECTION_ITEM_LABELS) as Array<
                       keyof typeof INSPECTION_ITEM_LABELS
                     >
-                  ).map((key) => (
-                    <div
-                      key={key}
-                      className="p-2 rounded bg-slate-700/30 text-center"
-                    >
-                      <p className="text-slate-500 mb-1">
-                        {INSPECTION_ITEM_LABELS[key]}
-                      </p>
-                      <p
-                        className={
-                          selectedRequest.inspection.items[key].pass
-                            ? "text-race-green"
-                            : "text-race-red"
-                        }
+                  ).map((key) => {
+                    const insp = selectedRequest.inspection!;
+                    return (
+                      <div
+                        key={key}
+                        className="p-2 rounded bg-slate-700/30 text-center"
                       >
-                        {selectedRequest.inspection.items[key].pass
-                          ? "通过"
-                          : "不通过"}
-                      </p>
-                    </div>
-                  ))}
+                        <p className="text-slate-500 mb-1">
+                          {INSPECTION_ITEM_LABELS[key]}
+                        </p>
+                        <p
+                          className={
+                            insp.items[key].pass
+                              ? "text-race-green"
+                              : "text-race-red"
+                          }
+                        >
+                          {insp.items[key].pass ? "通过" : "不通过"}
+                        </p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

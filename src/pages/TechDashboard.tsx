@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { inspectionApi, athleteApi, bikeApi } from "@/lib/api";
-import type { Inspection } from "../../shared/types";
+import type { Inspection, Bike, Athlete } from "../../shared/types";
 import {
   INSPECTION_ITEM_LABELS,
   BIKE_TYPE_LABELS,
@@ -24,8 +24,8 @@ export function TechDashboard() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedBike, setSelectedBike] = useState<number | "">("");
   const [selectedAthlete, setSelectedAthlete] = useState<number | "">("");
-  const [athletes, setAthletes] = useState<any[]>([]);
-  const [bikes, setBikes] = useState<any[]>([]);
+  const [athletes, setAthletes] = useState<Athlete[]>([]);
+  const [bikes, setBikes] = useState<Bike[]>([]);
 
   const loadData = async () => {
     setLoading(true);

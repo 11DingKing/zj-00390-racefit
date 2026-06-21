@@ -41,7 +41,7 @@ function mapAthlete(row: any): Athlete {
   };
 }
 
-router.get("/", (req: Request, res: Response) => {
+router.get("/", (_req: Request, res: Response) => {
   const rows = db
     .prepare(
       `SELECT b.*, a.name as athlete_name 
@@ -171,15 +171,6 @@ router.put("/:id", (req: Request, res: Response) => {
     seatHeight,
     req.params.id,
   );
-
-  const fieldMap: Record<string, string> = {
-    weight: "weight",
-    handlebarPosition: "handlebar_position",
-    seatHeight: "seat_height",
-    geometry_stack: "geometry_stack",
-    geometry_reach: "geometry_reach",
-    wheelset: "wheelset",
-  };
 
   const changes: Array<{ field: string; oldVal: string; newVal: string }> = [];
   if (oldBike.weight !== weight) {

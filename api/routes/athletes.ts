@@ -1,6 +1,6 @@
-import { Router, Request, Response } from 'express';
-import db from '../db';
-import type { Athlete } from '../../shared/types';
+import { Router, Request, Response } from "express";
+import db from "../db";
+import type { Athlete } from "../../shared/types";
 
 const router = Router();
 
@@ -19,7 +19,7 @@ function mapAthlete(row: any): Athlete {
   };
 }
 
-router.get('/', (req: Request, res: Response) => {
+router.get("/", (_req: Request, res: Response) => {
   const rows = db
     .prepare(`SELECT * FROM athletes ORDER BY created_at DESC`)
     .all();
@@ -27,17 +27,17 @@ router.get('/', (req: Request, res: Response) => {
   res.json(athletes);
 });
 
-router.get('/:id', (req: Request, res: Response) => {
+router.get("/:id", (req: Request, res: Response) => {
   const row = db
     .prepare(`SELECT * FROM athletes WHERE id = ?`)
     .get(req.params.id);
   if (!row) {
-    return res.status(404).json({ error: '运动员不存在' });
+    return res.status(404).json({ error: "运动员不存在" });
   }
   res.json(mapAthlete(row));
 });
 
-router.post('/', (req: Request, res: Response) => {
+router.post("/", (req: Request, res: Response) => {
   const {
     name,
     height,
@@ -52,7 +52,7 @@ router.post('/', (req: Request, res: Response) => {
   const result = db
     .prepare(
       `INSERT INTO athletes (name, height, arm_span, discipline, power_range_min, power_range_max, riding_position, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       name,
@@ -62,7 +62,7 @@ router.post('/', (req: Request, res: Response) => {
       powerRangeMin,
       powerRangeMax,
       ridingPosition,
-      createdBy
+      createdBy,
     );
 
   const row = db
@@ -71,7 +71,7 @@ router.post('/', (req: Request, res: Response) => {
   res.status(201).json(mapAthlete(row));
 });
 
-router.put('/:id', (req: Request, res: Response) => {
+router.put("/:id", (req: Request, res: Response) => {
   const {
     name,
     height,
@@ -86,14 +86,14 @@ router.put('/:id', (req: Request, res: Response) => {
     .prepare(`SELECT id FROM athletes WHERE id = ?`)
     .get(req.params.id);
   if (!existing) {
-    return res.status(404).json({ error: '运动员不存在' });
+    return res.status(404).json({ error: "运动员不存在" });
   }
 
   db.prepare(
     `UPDATE athletes 
      SET name = ?, height = ?, arm_span = ?, discipline = ?, 
          power_range_min = ?, power_range_max = ?, riding_position = ?
-     WHERE id = ?`
+     WHERE id = ?`,
   ).run(
     name,
     height,
@@ -102,7 +102,7 @@ router.put('/:id', (req: Request, res: Response) => {
     powerRangeMin,
     powerRangeMax,
     ridingPosition,
-    req.params.id
+    req.params.id,
   );
 
   const row = db
@@ -111,12 +111,12 @@ router.put('/:id', (req: Request, res: Response) => {
   res.json(mapAthlete(row));
 });
 
-router.delete('/:id', (req: Request, res: Response) => {
+router.delete("/:id", (req: Request, res: Response) => {
   const existing = db
     .prepare(`SELECT id FROM athletes WHERE id = ?`)
     .get(req.params.id);
   if (!existing) {
-    return res.status(404).json({ error: '运动员不存在' });
+    return res.status(404).json({ error: "运动员不存在" });
   }
 
   db.prepare(`DELETE FROM athletes WHERE id = ?`).run(req.params.id);
