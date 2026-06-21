@@ -1,16 +1,25 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
-import { Layout } from '@/components/Layout';
-import { Login } from '@/pages/Login';
-import { CoachDashboard } from '@/pages/CoachDashboard';
-import { CoachAthletes } from '@/pages/CoachAthletes';
-import { CoachMatching } from '@/pages/CoachMatching';
-import { TechDashboard } from '@/pages/TechDashboard';
-import { TechBikes } from '@/pages/TechBikes';
-import { TechInspection } from '@/pages/TechInspection';
-import { Stats } from '@/pages/Stats';
-import { useAuthStore } from '@/store/auth';
-import type { UserRole } from '../shared/types';
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
+import { useEffect } from "react";
+import { Layout } from "@/components/Layout";
+import { Login } from "@/pages/Login";
+import { CoachDashboard } from "@/pages/CoachDashboard";
+import { CoachAthletes } from "@/pages/CoachAthletes";
+import { CoachMatching } from "@/pages/CoachMatching";
+import { CoachEquipmentRequests } from "@/pages/CoachEquipmentRequests";
+import { TechDashboard } from "@/pages/TechDashboard";
+import { TechBikes } from "@/pages/TechBikes";
+import { TechInspection } from "@/pages/TechInspection";
+import { TechEquipmentRequests } from "@/pages/TechEquipmentRequests";
+import { Stats } from "@/pages/Stats";
+import { useAuthStore } from "@/store/auth";
+import type { UserRole } from "../shared/types";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -24,9 +33,10 @@ function ProtectedRoute({ children, roles }: ProtectedRouteProps) {
 
   useEffect(() => {
     if (!user) {
-      navigate('/login', { state: { from: location } });
+      navigate("/login", { state: { from: location } });
     } else if (roles && !hasRole(roles)) {
-      const defaultPath = user.role === 'coach' ? '/coach/dashboard' : '/tech/dashboard';
+      const defaultPath =
+        user.role === "coach" ? "/coach/dashboard" : "/tech/dashboard";
       navigate(defaultPath);
     }
   }, [user, roles, hasRole, navigate, location]);
@@ -42,12 +52,15 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+      <Route
+        path="/login"
+        element={user ? <Navigate to="/" replace /> : <Login />}
+      />
 
       <Route
         path="/coach/dashboard"
         element={
-          <ProtectedRoute roles={['coach']}>
+          <ProtectedRoute roles={["coach"]}>
             <CoachDashboard />
           </ProtectedRoute>
         }
@@ -55,7 +68,7 @@ function AppRoutes() {
       <Route
         path="/coach/athletes"
         element={
-          <ProtectedRoute roles={['coach']}>
+          <ProtectedRoute roles={["coach"]}>
             <CoachAthletes />
           </ProtectedRoute>
         }
@@ -63,8 +76,16 @@ function AppRoutes() {
       <Route
         path="/coach/matching"
         element={
-          <ProtectedRoute roles={['coach']}>
+          <ProtectedRoute roles={["coach"]}>
             <CoachMatching />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/coach/equipment-requests"
+        element={
+          <ProtectedRoute roles={["coach"]}>
+            <CoachEquipmentRequests />
           </ProtectedRoute>
         }
       />
@@ -72,7 +93,7 @@ function AppRoutes() {
       <Route
         path="/tech/dashboard"
         element={
-          <ProtectedRoute roles={['technician']}>
+          <ProtectedRoute roles={["technician"]}>
             <TechDashboard />
           </ProtectedRoute>
         }
@@ -80,7 +101,7 @@ function AppRoutes() {
       <Route
         path="/tech/bikes"
         element={
-          <ProtectedRoute roles={['technician']}>
+          <ProtectedRoute roles={["technician"]}>
             <TechBikes />
           </ProtectedRoute>
         }
@@ -88,8 +109,16 @@ function AppRoutes() {
       <Route
         path="/tech/inspection/:id"
         element={
-          <ProtectedRoute roles={['technician']}>
+          <ProtectedRoute roles={["technician"]}>
             <TechInspection />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tech/equipment-requests"
+        element={
+          <ProtectedRoute roles={["technician"]}>
+            <TechEquipmentRequests />
           </ProtectedRoute>
         }
       />
@@ -97,7 +126,7 @@ function AppRoutes() {
       <Route
         path="/stats"
         element={
-          <ProtectedRoute roles={['coach', 'technician']}>
+          <ProtectedRoute roles={["coach", "technician"]}>
             <Stats />
           </ProtectedRoute>
         }
@@ -108,7 +137,9 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Navigate
-              to={user?.role === 'coach' ? '/coach/dashboard' : '/tech/dashboard'}
+              to={
+                user?.role === "coach" ? "/coach/dashboard" : "/tech/dashboard"
+              }
               replace
             />
           </ProtectedRoute>

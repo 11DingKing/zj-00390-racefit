@@ -1,4 +1,4 @@
-export type UserRole = 'coach' | 'technician';
+export type UserRole = "coach" | "technician";
 
 export interface User {
   id: number;
@@ -8,7 +8,7 @@ export interface User {
   createdAt: string;
 }
 
-export type Discipline = 'track' | 'road';
+export type Discipline = "track" | "road";
 
 export interface Athlete {
   id: number;
@@ -46,13 +46,18 @@ export interface Bike {
   createdBy: number;
 }
 
-export type InspectionStatus = 'pending' | 'passed' | 'rectify';
+export type InspectionStatus = "pending" | "passed" | "rectify";
 
 export interface InspectionItems {
   weight: { pass: boolean; value: number | null; note?: string };
   dimensions: { pass: boolean; note?: string };
   brakes: { pass: boolean; note?: string };
-  tirePressure: { pass: boolean; front: number | null; rear: number | null; note?: string };
+  tirePressure: {
+    pass: boolean;
+    front: number | null;
+    rear: number | null;
+    note?: string;
+  };
   serialNumber: { pass: boolean; note?: string };
 }
 
@@ -110,3 +115,41 @@ export interface LoginResponse {
 }
 
 export type FieldLabelMap = Record<string, string>;
+
+export type EquipmentRequestType = "borrow" | "replace";
+export type EquipmentRequestReason =
+  | "project_change"
+  | "injury"
+  | "inspection_fail"
+  | "other";
+export type EquipmentRequestStatus = "pending" | "approved" | "rejected";
+
+export interface EquipmentRequest {
+  id: number;
+  athleteId: number;
+  oldBikeId: number | null;
+  newBikeId: number;
+  requestType: EquipmentRequestType;
+  reasonType: EquipmentRequestReason;
+  reason: string;
+  status: EquipmentRequestStatus;
+  createdBy: number;
+  createdAt: string;
+  reviewedBy?: number;
+  reviewedAt?: string;
+  rejectReason?: string;
+  athlete?: Athlete;
+  oldBike?: Bike;
+  newBike?: Bike;
+  creator?: User;
+  reviewer?: User;
+  inspection?: Inspection;
+  adjustments?: AdjustmentHistory[];
+}
+
+export interface AthleteBikeChangeCount {
+  athleteId: number;
+  athleteName: string;
+  changeCount: number;
+  discipline: Discipline;
+}

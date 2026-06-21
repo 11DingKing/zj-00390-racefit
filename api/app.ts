@@ -16,6 +16,7 @@ import athleteRoutes from "./routes/athletes.js";
 import bikeRoutes from "./routes/bikes.js";
 import inspectionRoutes from "./routes/inspections.js";
 import statsRoutes from "./routes/stats.js";
+import equipmentRequestRoutes from "./routes/equipmentRequests.js";
 import "./db.js";
 
 // for esm mode
@@ -39,6 +40,7 @@ app.use("/api/athletes", athleteRoutes);
 app.use("/api/bikes", bikeRoutes);
 app.use("/api/inspections", inspectionRoutes);
 app.use("/api/stats", statsRoutes);
+app.use("/api/equipment-requests", equipmentRequestRoutes);
 
 /**
  * health
