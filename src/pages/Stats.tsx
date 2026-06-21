@@ -31,17 +31,7 @@ import type {
   Athlete,
   AthleteBikeChangeCount,
 } from "../../shared/types";
-
-const FIELD_LABELS: Record<string, string> = {
-  weight: "重量",
-  geometry: "几何参数",
-  wheelset: "轮组",
-  handlebarPosition: "把位",
-  seatHeight: "座高",
-  tirePressure: "胎压",
-  brakes: "刹车",
-  serialNumber: "编号一致性",
-};
+import { getFieldLabel, DISCIPLINE_LABELS } from "../../shared/rules";
 
 export function Stats() {
   const [passRate, setPassRate] = useState<StatsPassRate | null>(null);
@@ -119,7 +109,7 @@ export function Stats() {
   const bikeChangeBarData = bikeChangeCount.map((item) => ({
     name: item.athleteName,
     changeCount: item.changeCount,
-    discipline: item.discipline === "track" ? "场地赛" : "公路赛",
+    discipline: DISCIPLINE_LABELS[item.discipline],
   }));
 
   const totalBikeChanges = bikeChangeCount.reduce(
@@ -414,7 +404,7 @@ export function Stats() {
                   </div>
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-xs px-2 py-0.5 rounded bg-slate-700/50 text-slate-300">
-                      {FIELD_LABELS[history.field] || history.field}
+                      {getFieldLabel(history.field)}
                     </span>
                     <span className="text-xs text-slate-500">
                       {history.oldValue} →{" "}

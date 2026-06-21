@@ -6,6 +6,7 @@ import type {
   AdjustmentHistory,
   AthleteBikeChangeCount,
 } from "../../shared/types";
+import { buildStatsPassRate } from "../../shared/rules";
 
 const router = Router();
 
@@ -21,19 +22,12 @@ router.get("/pass-rate", (req: Request, res: Response) => {
     )
     .get() as any;
 
-  const totalInspected = result.totalInspected || 0;
-  const passedCount = result.passedCount || 0;
-  const rectifyCount = result.rectifyCount || 0;
-  const passRate =
-    totalInspected > 0 ? (passedCount / totalInspected) * 100 : 0;
-
-  const stats: StatsPassRate = {
-    passRate: Math.round(passRate * 10) / 10,
-    totalInspected,
-    passedCount,
-    rectifyCount,
-    averageRectifyTimes: Math.round((result.avgRectifyTimes || 0) * 10) / 10,
-  };
+  const stats: StatsPassRate = buildStatsPassRate({
+    totalInspected: result.totalInspected || 0,
+    passedCount: result.passedCount || 0,
+    rectifyCount: result.rectifyCount || 0,
+    avgRectifyTimes: result.avgRectifyTimes,
+  });
 
   res.json(stats);
 });

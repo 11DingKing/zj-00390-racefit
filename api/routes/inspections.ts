@@ -5,215 +5,17 @@ import type {
   Athlete,
   Bike,
   InspectionItems,
-  InspectionValidationResult,
-  Discipline,
 } from "../../shared/types";
+import {
+  INSPECTION_RULES,
+  validateInspection,
+  applyValidationResults,
+  determineInspectionStatus,
+  getFailedItems,
+  createRectifiedInspectionState,
+} from "../../shared/rules";
 
 const router = Router();
-
-const WEIGHT_RULES: Record<
-  Discipline,
-  { min: number; max: number; label: string }
-> = {
-  track: { min: 5.0, max: 6.8, label: "场地车限重 ≤ 6.800 kg" },
-  road: { min: 5.0, max: 7.5, label: "公路车限重 ≤ 7.500 kg" },
-};
-
-const DIMENSION_RULES = {
-  wheelBase: {
-    track: { min: 950, max: 1000, label: "场地车轴距 950~1000mm" },
-    road: { min: 960, max: 1010, label: "公路车轴距 960~1010mm" },
-  },
-  headTubeAngle: {
-    track: { min: 71.0, max: 76.0, label: "场地车头管角 71°~76°" },
-    road: { min: 70.0, max: 75.0, label: "公路车头管角 70°~75°" },
-  },
-  seatTubeAngle: {
-    track: { min: 72.0, max: 78.0, label: "场地车座管角 72°~78°" },
-    road: { min: 70.0, max: 76.0, label: "公路车座管角 70°~76°" },
-  },
-};
-
-const TIRE_PRESSURE_RULES: Record<
-  Discipline,
-  {
-    front: { min: number; max: number; label: string };
-    rear: { min: number; max: number; label: string };
-  }
-> = {
-  track: {
-    front: { min: 8.0, max: 12.0, label: "场地车前轮 8.0~12.0 bar" },
-    rear: { min: 8.0, max: 12.0, label: "场地车后轮 8.0~12.0 bar" },
-  },
-  road: {
-    front: { min: 6.0, max: 10.0, label: "公路车前轮 6.0~10.0 bar" },
-    rear: { min: 6.0, max: 10.0, label: "公路车后轮 6.0~10.0 bar" },
-  },
-};
-
-function validateWeight(
-  measuredValue: number | null,
-  discipline: Discipline,
-): { pass: boolean; reason?: string } {
-  if (measuredValue === null || measuredValue === undefined) {
-    return { pass: false, reason: "未填写实测重量" };
-  }
-  const rule = WEIGHT_RULES[discipline];
-  if (measuredValue < rule.min) {
-    return {
-      pass: false,
-      reason: `实测重量 ${measuredValue.toFixed(3)}kg 低于下限 ${rule.min}kg`,
-    };
-  }
-  if (measuredValue > rule.max) {
-    return {
-      pass: false,
-      reason: `实测重量 ${measuredValue.toFixed(3)}kg 超标，上限 ${rule.max}kg`,
-    };
-  }
-  return { pass: true };
-}
-
-function validateDimensions(bike: Bike): { pass: boolean; reason?: string } {
-  const d = bike.type as Discipline;
-  const reasons: string[] = [];
-
-  const wbRule = DIMENSION_RULES.wheelBase[d];
-  if (
-    bike.geometry.wheelBase < wbRule.min ||
-    bike.geometry.wheelBase > wbRule.max
-  ) {
-    reasons.push(
-      `轴距 ${bike.geometry.wheelBase}mm 不在 ${wbRule.min}~${wbRule.max}mm 范围内`,
-    );
-  }
-
-  const htaRule = DIMENSION_RULES.headTubeAngle[d];
-  if (
-    bike.geometry.headTubeAngle < htaRule.min ||
-    bike.geometry.headTubeAngle > htaRule.max
-  ) {
-    reasons.push(
-      `头管角 ${bike.geometry.headTubeAngle}° 不在 ${htaRule.min}°~${htaRule.max}° 范围内`,
-    );
-  }
-
-  const staRule = DIMENSION_RULES.seatTubeAngle[d];
-  if (
-    bike.geometry.seatTubeAngle < staRule.min ||
-    bike.geometry.seatTubeAngle > staRule.max
-  ) {
-    reasons.push(
-      `座管角 ${bike.geometry.seatTubeAngle}° 不在 ${staRule.min}°~${staRule.max}° 范围内`,
-    );
-  }
-
-  if (reasons.length > 0) {
-    return { pass: false, reason: reasons.join("；") };
-  }
-  return { pass: true };
-}
-
-function validateBrakes(items: InspectionItems): {
-  pass: boolean;
-  reason?: string;
-} {
-  if (!items.brakes.pass) {
-    return { pass: false, reason: items.brakes.note || "刹车检查未通过" };
-  }
-  return { pass: true };
-}
-
-function validateTirePressure(
-  front: number | null,
-  rear: number | null,
-  discipline: Discipline,
-): { pass: boolean; reason?: string } {
-  const rule = TIRE_PRESSURE_RULES[discipline];
-  const reasons: string[] = [];
-
-  if (front === null || front === undefined) {
-    return { pass: false, reason: "未填写前轮胎压" };
-  }
-  if (rear === null || rear === undefined) {
-    return { pass: false, reason: "未填写后轮胎压" };
-  }
-
-  if (front < rule.front.min || front > rule.front.max) {
-    reasons.push(
-      `前轮 ${front}bar 不在 ${rule.front.min}~${rule.front.max}bar`,
-    );
-  }
-  if (rear < rule.rear.min || rear > rule.rear.max) {
-    reasons.push(`后轮 ${rear}bar 不在 ${rule.rear.min}~${rule.rear.max}bar`);
-  }
-
-  if (reasons.length > 0) {
-    return { pass: false, reason: reasons.join("；") };
-  }
-  return { pass: true };
-}
-
-function validateSerialNumber(
-  observedFrameNumber: string | undefined,
-  registeredFrameNumber: string,
-): { pass: boolean; reason?: string } {
-  if (!observedFrameNumber) {
-    return { pass: false, reason: "未填写实测编号" };
-  }
-  if (observedFrameNumber.trim() !== registeredFrameNumber.trim()) {
-    return {
-      pass: false,
-      reason: `实测编号 "${observedFrameNumber}" 与登记编号 "${registeredFrameNumber}" 不一致`,
-    };
-  }
-  return { pass: true };
-}
-
-function validateInspection(
-  items: InspectionItems,
-  bike: Bike,
-): InspectionValidationResult[] {
-  const discipline = bike.type as Discipline;
-  return [
-    {
-      item: "weight",
-      ...validateWeight(items.weight.value, discipline),
-    },
-    {
-      item: "dimensions",
-      ...validateDimensions(bike),
-    },
-    {
-      item: "brakes",
-      ...validateBrakes(items),
-    },
-    {
-      item: "tirePressure",
-      ...validateTirePressure(
-        items.tirePressure.front,
-        items.tirePressure.rear,
-        discipline,
-      ),
-    },
-    {
-      item: "serialNumber",
-      ...validateSerialNumber(
-        items.serialNumber.observedFrameNumber,
-        bike.frameNumber,
-      ),
-    },
-  ];
-}
-
-router.get("/rules", (_req: Request, res: Response) => {
-  res.json({
-    weight: WEIGHT_RULES,
-    dimensions: DIMENSION_RULES,
-    tirePressure: TIRE_PRESSURE_RULES,
-    serialNumber: { mustMatch: true },
-  });
-});
 
 function mapInspection(row: any): Inspection {
   return {
@@ -289,6 +91,10 @@ function mapBike(row: any): Bike {
     createdBy: row.created_by,
   };
 }
+
+router.get("/rules", (_req: Request, res: Response) => {
+  res.json(INSPECTION_RULES);
+});
 
 router.get("/", (req: Request, res: Response) => {
   const { status } = req.query;
@@ -391,52 +197,8 @@ router.put("/:id", (req: Request, res: Response) => {
   const bike = mapBike(bikeRow);
 
   const validationResults = validateInspection(items, bike);
-
-  const forcedItems: InspectionItems = {
-    weight: {
-      ...items.weight,
-      pass: validationResults.find((v) => v.item === "weight")!.pass,
-    },
-    dimensions: {
-      ...items.dimensions,
-      pass: validationResults.find((v) => v.item === "dimensions")!.pass,
-    },
-    brakes: {
-      ...items.brakes,
-      pass: validationResults.find((v) => v.item === "brakes")!.pass,
-    },
-    tirePressure: {
-      ...items.tirePressure,
-      pass: validationResults.find((v) => v.item === "tirePressure")!.pass,
-    },
-    serialNumber: {
-      ...items.serialNumber,
-      pass: validationResults.find((v) => v.item === "serialNumber")!.pass,
-    },
-  };
-
-  for (const vr of validationResults) {
-    if (!vr.pass) {
-      const key = vr.item as keyof InspectionItems;
-      if (!forcedItems[key].note) {
-        forcedItems[key].note = vr.reason;
-      }
-    }
-  }
-
-  const allPassed =
-    forcedItems.weight.pass &&
-    forcedItems.dimensions.pass &&
-    forcedItems.brakes.pass &&
-    forcedItems.tirePressure.pass &&
-    forcedItems.serialNumber.pass;
-
-  let status: string;
-  if (allPassed) {
-    status = "passed";
-  } else {
-    status = "rectify";
-  }
+  const forcedItems = applyValidationResults(items, validationResults);
+  const status = determineInspectionStatus(forcedItems);
 
   db.prepare(
     `UPDATE inspections 
@@ -486,11 +248,11 @@ router.post("/:id/rectify", (req: Request, res: Response) => {
     return res.status(404).json({ error: "检录记录不存在" });
   }
 
-  const newRectifyCount = existing.rectify_count + 1;
+  const rectifiedState = createRectifiedInspectionState(existing.rectify_count);
 
   db.prepare(
     `UPDATE inspections 
-     SET status = 'pending',
+     SET status = ?,
          rectify_count = ?,
          inspected_at = ?,
          weight_pass = 0, weight_value = NULL,
@@ -500,31 +262,17 @@ router.post("/:id/rectify", (req: Request, res: Response) => {
          serial_number_pass = 0, serial_number_observed = NULL,
          passed_at = NULL
      WHERE id = ?`,
-  ).run(newRectifyCount, new Date().toISOString(), req.params.id);
+  ).run(rectifiedState.status, rectifiedState.rectifyCount, new Date().toISOString(), req.params.id);
 
   if (notes && adjustedBy) {
-    const failItems: Array<{ field: string; note: string }> = [];
-    if (!existing.weight_pass && existing.weight_note) {
-      failItems.push({ field: "weight", note: existing.weight_note });
-    }
-    if (!existing.dimensions_pass && existing.dimensions_note) {
-      failItems.push({ field: "dimensions", note: existing.dimensions_note });
-    }
-    if (!existing.brakes_pass && existing.brakes_note) {
-      failItems.push({ field: "brakes", note: existing.brakes_note });
-    }
-    if (!existing.tire_pressure_pass && existing.tire_pressure_note) {
-      failItems.push({
-        field: "tirePressure",
-        note: existing.tire_pressure_note,
-      });
-    }
-    if (!existing.serial_number_pass && existing.serial_number_note) {
-      failItems.push({
-        field: "serialNumber",
-        note: existing.serial_number_note,
-      });
-    }
+    const existingItems: InspectionItems = {
+      weight: { pass: !!existing.weight_pass, value: existing.weight_value, note: existing.weight_note },
+      dimensions: { pass: !!existing.dimensions_pass, note: existing.dimensions_note },
+      brakes: { pass: !!existing.brakes_pass, note: existing.brakes_note },
+      tirePressure: { pass: !!existing.tire_pressure_pass, front: existing.tire_pressure_front, rear: existing.tire_pressure_rear, note: existing.tire_pressure_note },
+      serialNumber: { pass: !!existing.serial_number_pass, observedFrameNumber: existing.serial_number_observed, note: existing.serial_number_note },
+    };
+    const failItems = getFailedItems(existingItems);
 
     const insertAdjust = db.prepare(`
       INSERT INTO adjustment_history (bike_id, athlete_id, field, old_value, new_value, adjusted_by, note)

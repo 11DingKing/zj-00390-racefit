@@ -20,29 +20,13 @@ import type {
   InspectionItems,
   Discipline,
 } from "../../shared/types";
-
-interface InspectionRules {
-  weight: Record<Discipline, { min: number; max: number; label: string }>;
-  dimensions: {
-    wheelBase: Record<Discipline, { min: number; max: number; label: string }>;
-    headTubeAngle: Record<
-      Discipline,
-      { min: number; max: number; label: string }
-    >;
-    seatTubeAngle: Record<
-      Discipline,
-      { min: number; max: number; label: string }
-    >;
-  };
-  tirePressure: Record<
-    Discipline,
-    {
-      front: { min: number; max: number; label: string };
-      rear: { min: number; max: number; label: string };
-    }
-  >;
-  serialNumber: { mustMatch: boolean };
-}
+import {
+  getWeightRuleLabel,
+  getDimensionRuleLabels,
+  getTirePressureRuleLabels,
+  isAllInspectionItemsPassed,
+  BIKE_TYPE_LABELS,
+} from "../../shared/rules";
 
 export function TechInspection() {
   const { id } = useParams<{ id: string }>();
@@ -53,7 +37,6 @@ export function TechInspection() {
   const [items, setItems] = useState<InspectionItems | null>(null);
   const [showRectifyModal, setShowRectifyModal] = useState(false);
   const [rectifyNotes, setRectifyNotes] = useState("");
-  const [rules, setRules] = useState<InspectionRules | null>(null);
   const [saveResult, setSaveResult] = useState<any>(null);
 
   useEffect(() => {
@@ -61,13 +44,9 @@ export function TechInspection() {
       if (!id) return;
       setLoading(true);
       try {
-        const [data, rulesData] = await Promise.all([
-          inspectionApi.getOne(Number(id)),
-          inspectionApi.getRules(),
-        ]);
+        const data = await inspectionApi.getOne(Number(id));
         setInspection(data);
         setItems(data.items);
-        setRules(rulesData);
       } finally {
         setLoading(false);
       }
@@ -76,29 +55,6 @@ export function TechInspection() {
   }, [id]);
 
   const discipline = (inspection?.bike?.type || "track") as Discipline;
-
-  const getWeightRuleLabel = () => {
-    if (!rules) return "";
-    return rules.weight[discipline].label;
-  };
-
-  const getDimensionRuleLabels = () => {
-    if (!rules) return [] as string[];
-    const d = discipline;
-    return [
-      rules.dimensions.wheelBase[d].label,
-      rules.dimensions.headTubeAngle[d].label,
-      rules.dimensions.seatTubeAngle[d].label,
-    ];
-  };
-
-  const getTirePressureRuleLabels = () => {
-    if (!rules) return { front: "", rear: "" };
-    return {
-      front: rules.tirePressure[discipline].front.label,
-      rear: rules.tirePressure[discipline].rear.label,
-    };
-  };
 
   const handleSave = async () => {
     if (!items || !id) return;
@@ -166,7 +122,7 @@ export function TechInspection() {
       key: "weight" as const,
       icon: Scale,
       title: "重量检查",
-      description: getWeightRuleLabel(),
+      description: getWeightRuleLabel(discipline),
       valueField: "value",
       valueLabel: "实测重量",
       valueUnit: "kg",
@@ -176,7 +132,7 @@ export function TechInspection() {
       key: "dimensions" as const,
       icon: Ruler,
       title: "尺寸检查",
-      description: getDimensionRuleLabels().join(" / "),
+      description: getDimensionRuleLabels(discipline).join(" / "),
     },
     {
       key: "brakes" as const,
@@ -189,7 +145,7 @@ export function TechInspection() {
       icon: Gauge,
       title: "轮胎压力",
       description: (() => {
-        const tp = getTirePressureRuleLabels();
+        const tp = getTirePressureRuleLabels(discipline);
         return `${tp.front} / ${tp.rear}`;
       })(),
       hasDualValues: true,
@@ -207,12 +163,7 @@ export function TechInspection() {
     },
   ];
 
-  const allPassed =
-    items.weight.pass &&
-    items.dimensions.pass &&
-    items.brakes.pass &&
-    items.tirePressure.pass &&
-    items.serialNumber.pass;
+  const allPassed = isAllInspectionItemsPassed(items);
 
   return (
     <div className="p-8">
@@ -247,7 +198,7 @@ export function TechInspection() {
             <span className="mx-2">·</span>
             类型:{" "}
             <span className="text-slate-200">
-              {discipline === "track" ? "场地车" : "公路车"}
+              {BIKE_TYPE_LABELS[discipline]}
             </span>
           </p>
         </div>

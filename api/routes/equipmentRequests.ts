@@ -1,5 +1,5 @@
-import { Router, Request, Response } from 'express';
-import db from '../db';
+import { Router, Request, Response } from "express";
+import db from "../db";
 import type {
   EquipmentRequest,
   Athlete,
@@ -7,7 +7,7 @@ import type {
   Inspection,
   AdjustmentHistory,
   User,
-} from '../../shared/types';
+} from "../../shared/types";
 
 const router = Router();
 
@@ -170,7 +170,7 @@ function enrichRequest(request: EquipmentRequest): EquipmentRequest {
   if (request.oldBikeId) {
     const inspectionRow = db
       .prepare(
-        `SELECT * FROM inspections WHERE bike_id = ? AND athlete_id = ? ORDER BY inspected_at DESC LIMIT 1`
+        `SELECT * FROM inspections WHERE bike_id = ? AND athlete_id = ? ORDER BY inspected_at DESC LIMIT 1`,
       )
       .get(request.oldBikeId, request.athleteId);
     if (inspectionRow) {
@@ -181,7 +181,7 @@ function enrichRequest(request: EquipmentRequest): EquipmentRequest {
   if (request.oldBikeId) {
     const adjustmentRows = db
       .prepare(
-        `SELECT * FROM adjustment_history WHERE bike_id = ? AND athlete_id = ? ORDER BY adjusted_at DESC LIMIT 5`
+        `SELECT * FROM adjustment_history WHERE bike_id = ? AND athlete_id = ? ORDER BY adjusted_at DESC LIMIT 5`,
       )
       .all(request.oldBikeId, request.athleteId);
     request.adjustments = adjustmentRows.map((r: any) => mapAdjustment(r));
@@ -190,7 +190,7 @@ function enrichRequest(request: EquipmentRequest): EquipmentRequest {
   return request;
 }
 
-router.get('/', (req: Request, res: Response) => {
+router.get("/", (req: Request, res: Response) => {
   const { status, athleteId } = req.query;
   let sql = `SELECT * FROM equipment_requests`;
   let params: any[] = [];
@@ -220,48 +220,64 @@ router.get('/', (req: Request, res: Response) => {
   res.json(requests);
 });
 
-router.get('/:id', (req: Request, res: Response) => {
+router.get("/:id", (req: Request, res: Response) => {
   const row = db
     .prepare(`SELECT * FROM equipment_requests WHERE id = ?`)
     .get(req.params.id);
   if (!row) {
-    return res.status(404).json({ error: '申请记录不存在' });
+    return res.status(404).json({ error: "申请记录不存在" });
   }
 
   const request = mapRequest(row);
   res.json(enrichRequest(request));
 });
 
-router.post('/', (req: Request, res: Response) => {
-  const { athleteId, oldBikeId, newBikeId, requestType, reasonType, reason, createdBy } =
-    req.body;
+router.post("/", (req: Request, res: Response) => {
+  const {
+    athleteId,
+    oldBikeId,
+    newBikeId,
+    requestType,
+    reasonType,
+    reason,
+    createdBy,
+  } = req.body;
 
-  if (!athleteId || !newBikeId || !requestType || !reasonType || !reason || !createdBy) {
-    return res.status(400).json({ error: '缺少必要参数' });
+  if (
+    !athleteId ||
+    !newBikeId ||
+    !requestType ||
+    !reasonType ||
+    !reason ||
+    !createdBy
+  ) {
+    return res.status(400).json({ error: "缺少必要参数" });
   }
 
-  const newBike = db.prepare(`SELECT * FROM bikes WHERE id = ?`).get(newBikeId) as any;
+  const newBike = db
+    .prepare(`SELECT * FROM bikes WHERE id = ?`)
+    .get(newBikeId) as any;
   if (!newBike) {
-    return res.status(404).json({ error: '目标车辆不存在' });
+    return res.status(404).json({ error: "目标车辆不存在" });
   }
 
   if (newBike.athlete_id && newBike.athlete_id !== athleteId) {
-    return res.status(400).json({ error: '目标车辆已被其他运动员占用' });
+    return res.status(400).json({ error: "目标车辆已被其他运动员占用" });
   }
 
   const pendingRequest = db
     .prepare(
-      `SELECT id FROM equipment_requests WHERE athlete_id = ? AND status = 'pending'`
+      `SELECT id FROM equipment_requests WHERE athlete_id = ? AND status = 'pending'`,
     )
     .get(athleteId);
   if (pendingRequest) {
-    return res.status(400).json({ error: '该运动员已有待审批的申请' });
+    return res.status(400).json({ error: "该运动员已有待审批的申请" });
   }
 
   const result = db
     .prepare(
       `INSERT INTO equipment_requests (athlete_id, old_bike_id, new_bike_id, request_type, reason_type, reason, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       athleteId,
@@ -270,7 +286,7 @@ router.post('/', (req: Request, res: Response) => {
       requestType,
       reasonType,
       reason,
-      createdBy
+      createdBy,
     );
 
   const row = db
@@ -280,59 +296,70 @@ router.post('/', (req: Request, res: Response) => {
   res.status(201).json(enrichRequest(request));
 });
 
-router.put('/:id/approve', (req: Request, res: Response) => {
+router.put("/:id/approve", (req: Request, res: Response) => {
   const { reviewedBy } = req.body;
 
   const existing = db
     .prepare(`SELECT * FROM equipment_requests WHERE id = ?`)
     .get(req.params.id) as any;
   if (!existing) {
-    return res.status(404).json({ error: '申请记录不存在' });
+    return res.status(404).json({ error: "申请记录不存在" });
   }
 
-  if (existing.status !== 'pending') {
-    return res.status(400).json({ error: '该申请已处理，无法重复审批' });
+  if (existing.status !== "pending") {
+    return res.status(400).json({ error: "该申请已处理，无法重复审批" });
   }
 
-  const newBike = db.prepare(`SELECT * FROM bikes WHERE id = ?`).get(existing.new_bike_id) as any;
+  const newBike = db
+    .prepare(`SELECT * FROM bikes WHERE id = ?`)
+    .get(existing.new_bike_id) as any;
   if (newBike.athlete_id && newBike.athlete_id !== existing.athlete_id) {
-    return res.status(400).json({ error: '目标车辆已被其他运动员占用' });
+    return res.status(400).json({ error: "目标车辆已被其他运动员占用" });
   }
 
   const now = new Date().toISOString();
 
   const updateResult = db
     .prepare(
-      `UPDATE equipment_requests SET status = 'approved', reviewed_by = ?, reviewed_at = ? WHERE id = ?`
+      `UPDATE equipment_requests SET status = 'approved', reviewed_by = ?, reviewed_at = ? WHERE id = ?`,
     )
     .run(reviewedBy || null, now, req.params.id);
 
   if (existing.old_bike_id) {
     db.prepare(`UPDATE bikes SET athlete_id = NULL WHERE id = ?`).run(
-      existing.old_bike_id
+      existing.old_bike_id,
     );
   }
 
   db.prepare(`UPDATE bikes SET athlete_id = ? WHERE id = ?`).run(
     existing.athlete_id,
-    existing.new_bike_id
+    existing.new_bike_id,
   );
 
   const oldBikeFrame = existing.old_bike_id
-    ? (db.prepare(`SELECT frame_number FROM bikes WHERE id = ?`).get(existing.old_bike_id) as any)
-        ?.frame_number || '无'
-    : '无';
+    ? (
+        db
+          .prepare(`SELECT frame_number FROM bikes WHERE id = ?`)
+          .get(existing.old_bike_id) as any
+      )?.frame_number || "无"
+    : "无";
   const newBikeFrame = newBike.frame_number;
 
   db.prepare(
     `INSERT INTO adjustment_history (bike_id, athlete_id, field, old_value, new_value, adjusted_by, note)
-     VALUES (?, ?, 'bike', ?, ?, ?, '赛前器材替换')`
+     VALUES (?, ?, 'bike', ?, ?, ?, '赛前器材替换')`,
   ).run(
     existing.new_bike_id,
     existing.athlete_id,
     oldBikeFrame,
     newBikeFrame,
-    reviewedBy ? (db.prepare(`SELECT name FROM users WHERE id = ?`).get(reviewedBy) as any)?.name || '系统' : '系统'
+    reviewedBy
+      ? (
+          db
+            .prepare(`SELECT name FROM users WHERE id = ?`)
+            .get(reviewedBy) as any
+        )?.name || "系统"
+      : "系统",
   );
 
   const row = db
@@ -342,22 +369,22 @@ router.put('/:id/approve', (req: Request, res: Response) => {
   res.json(enrichRequest(request));
 });
 
-router.put('/:id/reject', (req: Request, res: Response) => {
+router.put("/:id/reject", (req: Request, res: Response) => {
   const { reviewedBy, rejectReason } = req.body;
 
   if (!rejectReason) {
-    return res.status(400).json({ error: '请填写驳回原因' });
+    return res.status(400).json({ error: "请填写驳回原因" });
   }
 
   const existing = db
     .prepare(`SELECT * FROM equipment_requests WHERE id = ?`)
     .get(req.params.id) as any;
   if (!existing) {
-    return res.status(404).json({ error: '申请记录不存在' });
+    return res.status(404).json({ error: "申请记录不存在" });
   }
 
-  if (existing.status !== 'pending') {
-    return res.status(400).json({ error: '该申请已处理，无法重复审批' });
+  if (existing.status !== "pending") {
+    return res.status(400).json({ error: "该申请已处理，无法重复审批" });
   }
 
   const now = new Date().toISOString();

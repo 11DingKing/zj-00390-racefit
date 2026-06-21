@@ -17,6 +17,7 @@ import type {
   Inspection,
   StatsPassRate,
 } from "../../shared/types";
+import { getMatchedBikes, DISCIPLINE_LABELS } from "../../shared/rules";
 
 export function CoachDashboard() {
   const [stats, setStats] = useState<StatsPassRate | null>(null);
@@ -46,7 +47,7 @@ export function CoachDashboard() {
     loadData();
   }, []);
 
-  const matchedBikes = bikes.filter((b) => b.athleteId !== null);
+  const matchedBikes = getMatchedBikes(bikes);
   const pendingInspections = inspections.filter((i) => i.status === "pending");
   const rectifyInspections = inspections.filter((i) => i.status === "rectify");
 
@@ -216,7 +217,7 @@ export function CoachDashboard() {
                 <div className="flex justify-between text-xs">
                   <span className="text-slate-500">项目</span>
                   <span className="text-slate-300">
-                    {athlete.discipline === "track" ? "场地赛" : "公路赛"}
+                    {DISCIPLINE_LABELS[athlete.discipline]}
                   </span>
                 </div>
                 <div className="flex justify-between text-xs">

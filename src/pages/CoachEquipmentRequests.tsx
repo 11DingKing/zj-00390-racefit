@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 import {
   Plus,
   Bike,
@@ -11,10 +11,10 @@ import {
   FileText,
   RefreshCw,
   Wrench,
-} from 'lucide-react';
-import { equipmentRequestApi, athleteApi, bikeApi } from '@/lib/api';
-import { Modal } from '@/components/Modal';
-import { useAuthStore } from '@/store/auth';
+} from "lucide-react";
+import { equipmentRequestApi, athleteApi, bikeApi } from "@/lib/api";
+import { Modal } from "@/components/Modal";
+import { useAuthStore } from "@/store/auth";
 import type {
   EquipmentRequest,
   EquipmentRequestStatus,
@@ -22,43 +22,20 @@ import type {
   EquipmentRequestReason,
   Athlete,
   Bike as BikeType,
-} from '../../shared/types';
-
-const REASON_TYPE_LABELS: Record<EquipmentRequestReason, string> = {
-  project_change: '临时更换项目',
-  injury: '伤病调整骑姿',
-  inspection_fail: '车辆检录失败',
-  other: '其他原因',
-};
-
-const REQUEST_TYPE_LABELS: Record<EquipmentRequestType, string> = {
-  borrow: '借调',
-  replace: '替换',
-};
-
-const STATUS_CONFIG: Record<
-  EquipmentRequestStatus,
-  { label: string; dotClass: string; textClass: string; bgClass: string }
-> = {
-  pending: {
-    label: '待审批',
-    dotClass: 'status-dot-pending',
-    textClass: 'text-race-orange',
-    bgClass: 'bg-race-orange/10 border-race-orange/30',
-  },
-  approved: {
-    label: '已通过',
-    dotClass: 'status-dot-passed',
-    textClass: 'text-race-green',
-    bgClass: 'bg-race-green/10 border-race-green/30',
-  },
-  rejected: {
-    label: '已驳回',
-    dotClass: 'status-dot-rectify',
-    textClass: 'text-race-red',
-    bgClass: 'bg-race-red/10 border-race-red/30',
-  },
-};
+} from "../../shared/types";
+import {
+  REASON_TYPE_LABELS,
+  REQUEST_TYPE_LABELS,
+  EQUIPMENT_REQUEST_STATUS_CONFIG,
+  EQUIPMENT_REQUEST_STATUS_LABELS,
+  DISCIPLINE_LABELS,
+  BIKE_TYPE_LABELS,
+  STATUS_LABELS,
+  INSPECTION_ITEM_LABELS,
+  getFieldLabel,
+  getAthleteBike,
+  getUnmatchedBikes,
+} from "../../shared/rules";
 
 export function CoachEquipmentRequests() {
   const [requests, setRequests] = useState<EquipmentRequest[]>([]);
@@ -66,15 +43,15 @@ export function CoachEquipmentRequests() {
   const [bikes, setBikes] = useState<BikeType[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
-  const [filter, setFilter] = useState<EquipmentRequestStatus | 'all'>('all');
+  const [filter, setFilter] = useState<EquipmentRequestStatus | "all">("all");
   const { user } = useAuthStore();
 
   const [formData, setFormData] = useState({
-    athleteId: '',
-    newBikeId: '',
-    requestType: 'replace' as EquipmentRequestType,
-    reasonType: 'inspection_fail' as EquipmentRequestReason,
-    reason: '',
+    athleteId: "",
+    newBikeId: "",
+    requestType: "replace" as EquipmentRequestType,
+    reasonType: "inspection_fail" as EquipmentRequestReason,
+    reason: "",
   });
 
   const loadData = async () => {
@@ -99,21 +76,19 @@ export function CoachEquipmentRequests() {
 
   const athletesWithBikes = athletes.map((a) => ({
     ...a,
-    bike: bikes.find((b) => b.athleteId === a.id),
+    bike: getAthleteBike(a, bikes),
   }));
 
-  const availableBikes = bikes.filter((b) => !b.athleteId);
+  const availableBikes = getUnmatchedBikes(bikes);
 
   const filteredRequests =
-    filter === 'all'
-      ? requests
-      : requests.filter((r) => r.status === filter);
+    filter === "all" ? requests : requests.filter((r) => r.status === filter);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       const selectedAthlete = athletesWithBikes.find(
-        (a) => a.id === parseInt(formData.athleteId)
+        (a) => a.id === parseInt(formData.athleteId),
       );
       await equipmentRequestApi.create({
         athleteId: parseInt(formData.athleteId),
@@ -126,20 +101,20 @@ export function CoachEquipmentRequests() {
       });
       setModalOpen(false);
       setFormData({
-        athleteId: '',
-        newBikeId: '',
-        requestType: 'replace',
-        reasonType: 'inspection_fail',
-        reason: '',
+        athleteId: "",
+        newBikeId: "",
+        requestType: "replace",
+        reasonType: "inspection_fail",
+        reason: "",
       });
       loadData();
     } catch (err: any) {
-      alert(err.response?.data?.error || '提交失败');
+      alert(err.response?.data?.error || "提交失败");
     }
   };
 
   const selectedAthlete = athletesWithBikes.find(
-    (a) => a.id === parseInt(formData.athleteId)
+    (a) => a.id === parseInt(formData.athleteId),
   );
 
   if (loading) {
@@ -171,52 +146,46 @@ export function CoachEquipmentRequests() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8 animate-stagger">
-        <div className="metal-card" style={{ animationDelay: '0.05s' }}>
+        <div className="metal-card" style={{ animationDelay: "0.05s" }}>
           <p className="label-text mb-2">全部申请</p>
           <p className="value-text text-3xl font-bold">{requests.length}</p>
           <div className="h-0.5 scale-line mt-3" />
         </div>
-        <div className="metal-card" style={{ animationDelay: '0.1s' }}>
+        <div className="metal-card" style={{ animationDelay: "0.1s" }}>
           <p className="label-text mb-2">待审批</p>
           <p className="value-text text-3xl font-bold text-race-orange">
-            {requests.filter((r) => r.status === 'pending').length}
+            {requests.filter((r) => r.status === "pending").length}
           </p>
           <div className="h-0.5 scale-line mt-3" />
         </div>
-        <div className="metal-card" style={{ animationDelay: '0.15s' }}>
+        <div className="metal-card" style={{ animationDelay: "0.15s" }}>
           <p className="label-text mb-2">已通过</p>
           <p className="value-text text-3xl font-bold text-race-green">
-            {requests.filter((r) => r.status === 'approved').length}
+            {requests.filter((r) => r.status === "approved").length}
           </p>
           <div className="h-0.5 scale-line mt-3" />
         </div>
-        <div className="metal-card" style={{ animationDelay: '0.2s' }}>
+        <div className="metal-card" style={{ animationDelay: "0.2s" }}>
           <p className="label-text mb-2">已驳回</p>
           <p className="value-text text-3xl font-bold text-race-red">
-            {requests.filter((r) => r.status === 'rejected').length}
+            {requests.filter((r) => r.status === "rejected").length}
           </p>
           <div className="h-0.5 scale-line mt-3" />
         </div>
       </div>
 
       <div className="flex gap-2 mb-6">
-        {(['all', 'pending', 'approved', 'rejected'] as const).map((f) => (
+        {(["all", "pending", "approved", "rejected"] as const).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
               filter === f
-                ? 'bg-race-green/10 text-race-green border border-race-green/30'
-                : 'bg-slate-800/50 text-slate-400 border border-transparent hover:text-slate-200'
+                ? "bg-race-green/10 text-race-green border border-race-green/30"
+                : "bg-slate-800/50 text-slate-400 border border-transparent hover:text-slate-200"
             }`}
           >
-            {f === 'all'
-              ? '全部'
-              : f === 'pending'
-              ? '待审批'
-              : f === 'approved'
-              ? '已通过'
-              : '已驳回'}
+            {f === "all" ? "全部" : EQUIPMENT_REQUEST_STATUS_LABELS[f]}
           </button>
         ))}
         <span className="ml-auto text-sm text-slate-500 self-center">
@@ -227,7 +196,7 @@ export function CoachEquipmentRequests() {
       <div className="space-y-4 animate-stagger">
         {filteredRequests.length > 0 ? (
           filteredRequests.map((req, idx) => {
-            const statusConfig = STATUS_CONFIG[req.status];
+            const statusConfig = EQUIPMENT_REQUEST_STATUS_CONFIG[req.status];
             return (
               <div
                 key={req.id}
@@ -238,16 +207,16 @@ export function CoachEquipmentRequests() {
                   <div className="flex items-center gap-3">
                     <div
                       className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-                        req.status === 'approved'
-                          ? 'bg-race-green/10'
-                          : req.status === 'rejected'
-                          ? 'bg-race-red/10'
-                          : 'bg-race-orange/10'
+                        req.status === "approved"
+                          ? "bg-race-green/10"
+                          : req.status === "rejected"
+                            ? "bg-race-red/10"
+                            : "bg-race-orange/10"
                       }`}
                     >
-                      {req.status === 'approved' ? (
+                      {req.status === "approved" ? (
                         <CheckCircle className="h-5 w-5 text-race-green" />
-                      ) : req.status === 'rejected' ? (
+                      ) : req.status === "rejected" ? (
                         <XCircle className="h-5 w-5 text-race-red" />
                       ) : (
                         <Clock className="h-5 w-5 text-race-orange" />
@@ -268,13 +237,13 @@ export function CoachEquipmentRequests() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-500">
-                        申请编号：#{req.id.toString().padStart(4, '0')}
+                        申请编号：#{req.id.toString().padStart(4, "0")}
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-slate-500">
-                      {new Date(req.createdAt).toLocaleString('zh-CN')}
+                      {new Date(req.createdAt).toLocaleString("zh-CN")}
                     </p>
                     {req.creator && (
                       <p className="text-xs text-slate-600 mt-1">
@@ -292,7 +261,7 @@ export function CoachEquipmentRequests() {
                     <div>
                       <p className="text-xs text-slate-500 mb-0.5">运动员</p>
                       <p className="font-medium text-slate-200">
-                        {req.athlete?.name || '-'}
+                        {req.athlete?.name || "-"}
                       </p>
                     </div>
                   </div>
@@ -319,10 +288,10 @@ export function CoachEquipmentRequests() {
                     </div>
                     <div>
                       <p className="text-xs text-slate-500 mb-0.5">
-                        申请{req.requestType === 'borrow' ? '借调' : '替换'}
+                        申请{REQUEST_TYPE_LABELS[req.requestType]}
                       </p>
                       <p className="font-mono text-sm text-race-green">
-                        {req.newBike?.frameNumber || '-'}
+                        {req.newBike?.frameNumber || "-"}
                       </p>
                     </div>
                   </div>
@@ -342,7 +311,7 @@ export function CoachEquipmentRequests() {
                     </div>
                   </div>
 
-                  {req.status === 'rejected' && req.rejectReason && (
+                  {req.status === "rejected" && req.rejectReason && (
                     <div className="mt-3 p-3 rounded-lg bg-race-red/10 border border-race-red/30">
                       <div className="flex items-start gap-2">
                         <AlertTriangle className="h-4 w-4 text-race-red mt-0.5 shrink-0" />
@@ -355,10 +324,10 @@ export function CoachEquipmentRequests() {
                           </p>
                           {req.reviewer && (
                             <p className="text-xs text-race-red/60 mt-2">
-                              审批人：{req.reviewer.name} ·{' '}
+                              审批人：{req.reviewer.name} ·{" "}
                               {req.reviewedAt &&
                                 new Date(req.reviewedAt).toLocaleString(
-                                  'zh-CN'
+                                  "zh-CN",
                                 )}
                             </p>
                           )}
@@ -367,11 +336,11 @@ export function CoachEquipmentRequests() {
                     </div>
                   )}
 
-                  {req.status === 'approved' && req.reviewer && (
+                  {req.status === "approved" && req.reviewer && (
                     <p className="text-xs text-slate-500 mt-3">
-                      审批人：{req.reviewer.name} ·{' '}
+                      审批人：{req.reviewer.name} ·{" "}
                       {req.reviewedAt &&
-                        new Date(req.reviewedAt).toLocaleString('zh-CN')}
+                        new Date(req.reviewedAt).toLocaleString("zh-CN")}
                     </p>
                   )}
                 </div>
@@ -382,84 +351,30 @@ export function CoachEquipmentRequests() {
                       <RefreshCw className="h-4 w-4" />
                       关联检录记录
                       <span className="text-xs px-2 py-0.5 rounded bg-slate-700/50 text-slate-400">
-                        {req.inspection.status === 'passed'
-                          ? '已通过'
-                          : req.inspection.status === 'rectify'
-                          ? '需整改'
-                          : '待检'}
+                        {STATUS_LABELS[req.inspection.status]}
                       </span>
                     </p>
                     <div className="grid grid-cols-5 gap-2 text-xs">
-                      <div className="p-2 rounded bg-slate-800/30">
-                        <p className="text-slate-500 mb-1">重量</p>
-                        <p
-                          className={
-                            req.inspection.items.weight.pass
-                              ? 'text-race-green'
-                              : 'text-race-red'
-                          }
+                      {(
+                        Object.keys(INSPECTION_ITEM_LABELS) as Array<
+                          keyof typeof INSPECTION_ITEM_LABELS
                         >
-                          {req.inspection.items.weight.pass
-                            ? '通过'
-                            : '不通过'}
-                        </p>
-                      </div>
-                      <div className="p-2 rounded bg-slate-800/30">
-                        <p className="text-slate-500 mb-1">尺寸</p>
-                        <p
-                          className={
-                            req.inspection.items.dimensions.pass
-                              ? 'text-race-green'
-                              : 'text-race-red'
-                          }
-                        >
-                          {req.inspection.items.dimensions.pass
-                            ? '通过'
-                            : '不通过'}
-                        </p>
-                      </div>
-                      <div className="p-2 rounded bg-slate-800/30">
-                        <p className="text-slate-500 mb-1">刹车</p>
-                        <p
-                          className={
-                            req.inspection.items.brakes.pass
-                              ? 'text-race-green'
-                              : 'text-race-red'
-                          }
-                        >
-                          {req.inspection.items.brakes.pass
-                            ? '通过'
-                            : '不通过'}
-                        </p>
-                      </div>
-                      <div className="p-2 rounded bg-slate-800/30">
-                        <p className="text-slate-500 mb-1">胎压</p>
-                        <p
-                          className={
-                            req.inspection.items.tirePressure.pass
-                              ? 'text-race-green'
-                              : 'text-race-red'
-                          }
-                        >
-                          {req.inspection.items.tirePressure.pass
-                            ? '通过'
-                            : '不通过'}
-                        </p>
-                      </div>
-                      <div className="p-2 rounded bg-slate-800/30">
-                        <p className="text-slate-500 mb-1">序列号</p>
-                        <p
-                          className={
-                            req.inspection.items.serialNumber.pass
-                              ? 'text-race-green'
-                              : 'text-race-red'
-                          }
-                        >
-                          {req.inspection.items.serialNumber.pass
-                            ? '通过'
-                            : '不通过'}
-                        </p>
-                      </div>
+                      ).map((key) => (
+                        <div key={key} className="p-2 rounded bg-slate-800/30">
+                          <p className="text-slate-500 mb-1">
+                            {INSPECTION_ITEM_LABELS[key]}
+                          </p>
+                          <p
+                            className={
+                              req.inspection.items[key].pass
+                                ? "text-race-green"
+                                : "text-race-red"
+                            }
+                          >
+                            {req.inspection.items[key].pass ? "通过" : "不通过"}
+                          </p>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}
@@ -478,10 +393,10 @@ export function CoachEquipmentRequests() {
                         >
                           <div className="flex items-center gap-2">
                             <span className="px-2 py-0.5 rounded bg-slate-700/50 text-slate-300">
-                              {adj.field}
+                              {getFieldLabel(adj.field)}
                             </span>
                             <span className="text-slate-400">
-                              {adj.oldValue} →{' '}
+                              {adj.oldValue} →{" "}
                               <span className="text-race-green">
                                 {adj.newValue}
                               </span>
@@ -489,7 +404,7 @@ export function CoachEquipmentRequests() {
                           </div>
                           <span className="text-slate-500">
                             {new Date(adj.adjustedAt).toLocaleDateString(
-                              'zh-CN'
+                              "zh-CN",
                             )}
                           </span>
                         </div>
@@ -533,8 +448,10 @@ export function CoachEquipmentRequests() {
               <option value="">请选择运动员</option>
               {athletesWithBikes.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} ({a.discipline === 'track' ? '场地赛' : '公路赛'})
-                  {a.bike ? ` - 当前车辆：${a.bike.frameNumber}` : ' - 暂无车辆'}
+                  {a.name} ({DISCIPLINE_LABELS[a.discipline]})
+                  {a.bike
+                    ? ` - 当前车辆：${a.bike.frameNumber}`
+                    : " - 暂无车辆"}
                 </option>
               ))}
             </select>
@@ -543,15 +460,17 @@ export function CoachEquipmentRequests() {
           <div>
             <label className="label-text block mb-1.5">申请类型</label>
             <div className="grid grid-cols-2 gap-3">
-              {(['replace', 'borrow'] as const).map((type) => (
+              {(["replace", "borrow"] as const).map((type) => (
                 <button
                   key={type}
                   type="button"
-                  onClick={() => setFormData({ ...formData, requestType: type })}
+                  onClick={() =>
+                    setFormData({ ...formData, requestType: type })
+                  }
                   className={`p-3 rounded-lg border text-sm font-medium transition-all ${
                     formData.requestType === type
-                      ? 'bg-race-green/10 border-race-green/30 text-race-green'
-                      : 'bg-slate-800/30 border-slate-700/50 text-slate-400 hover:border-slate-600'
+                      ? "bg-race-green/10 border-race-green/30 text-race-green"
+                      : "bg-slate-800/30 border-slate-700/50 text-slate-400 hover:border-slate-600"
                   }`}
                 >
                   {REQUEST_TYPE_LABELS[type]}
@@ -563,24 +482,29 @@ export function CoachEquipmentRequests() {
           <div>
             <label className="label-text block mb-1.5">申请原因</label>
             <div className="grid grid-cols-2 gap-2">
-              {(['project_change', 'injury', 'inspection_fail', 'other'] as const).map(
-                (reason) => (
-                  <button
-                    key={reason}
-                    type="button"
-                    onClick={() =>
-                      setFormData({ ...formData, reasonType: reason })
-                    }
-                    className={`p-2 rounded border text-xs font-medium transition-all ${
-                      formData.reasonType === reason
-                        ? 'bg-race-orange/10 border-race-orange/30 text-race-orange'
-                        : 'bg-slate-800/30 border-slate-700/50 text-slate-400 hover:border-slate-600'
-                    }`}
-                  >
-                    {REASON_TYPE_LABELS[reason]}
-                  </button>
-                )
-              )}
+              {(
+                [
+                  "project_change",
+                  "injury",
+                  "inspection_fail",
+                  "other",
+                ] as const
+              ).map((reason) => (
+                <button
+                  key={reason}
+                  type="button"
+                  onClick={() =>
+                    setFormData({ ...formData, reasonType: reason })
+                  }
+                  className={`p-2 rounded border text-xs font-medium transition-all ${
+                    formData.reasonType === reason
+                      ? "bg-race-orange/10 border-race-orange/30 text-race-orange"
+                      : "bg-slate-800/30 border-slate-700/50 text-slate-400 hover:border-slate-600"
+                  }`}
+                >
+                  {REASON_TYPE_LABELS[reason]}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -597,7 +521,7 @@ export function CoachEquipmentRequests() {
               <option value="">请选择目标车辆</option>
               {availableBikes.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.frameNumber} ({b.type === 'track' ? '场地车' : '公路车'}) -{' '}
+                  {b.frameNumber} ({BIKE_TYPE_LABELS[b.type]}) -{" "}
                   {b.weight.toFixed(3)}kg
                 </option>
               ))}
@@ -621,7 +545,7 @@ export function CoachEquipmentRequests() {
                     {selectedAthlete.bike.frameNumber}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {selectedAthlete.bike.type === 'track' ? '场地车' : '公路车'} ·{' '}
+                    {BIKE_TYPE_LABELS[selectedAthlete.bike.type]} ·{" "}
                     {selectedAthlete.bike.weight.toFixed(3)}kg
                   </p>
                 </div>

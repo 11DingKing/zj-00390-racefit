@@ -9,7 +9,6 @@ import {
   Ruler,
   Shield,
   AlertTriangle,
-  CheckCircle,
   RefreshCw,
 } from "lucide-react";
 import { bikeApi, athleteApi, inspectionApi } from "@/lib/api";
@@ -22,6 +21,7 @@ import type {
   BikeGeometry,
   Inspection,
 } from "../../shared/types";
+import { BIKE_TYPE_LABELS, STATUS_LABELS } from "../../shared/rules";
 
 interface BikeFormData {
   frameNumber: string;
@@ -55,16 +55,6 @@ const initialForm: BikeFormData = {
   handlebarPosition: "",
   seatHeight: "",
   athleteId: "",
-};
-
-const fieldLabels: Record<string, string> = {
-  weight: "重量",
-  handlebarPosition: "把位高度",
-  seatHeight: "座高",
-  wheelset: "轮组",
-  geometry_stack: "Stack值",
-  geometry_reach: "Reach值",
-  athlete: "使用运动员",
 };
 
 export function TechBikes() {
@@ -222,7 +212,7 @@ export function TechBikes() {
                 : "bg-slate-800/50 text-slate-400 border border-transparent hover:text-slate-200"
             }`}
           >
-            {f === "all" ? "全部" : f === "track" ? "场地车" : "公路车"}
+            {f === "all" ? "全部" : BIKE_TYPE_LABELS[f]}
           </button>
         ))}
         <span className="ml-auto text-sm text-slate-500 self-center">
@@ -253,7 +243,7 @@ export function TechBikes() {
                         : "bg-race-blue/10 text-race-blue"
                     }`}
                   >
-                    {bike.type === "track" ? "场地车" : "公路车"}
+                    {BIKE_TYPE_LABELS[bike.type]}
                   </span>
                 </div>
               </div>
@@ -350,7 +340,7 @@ export function TechBikes() {
                         ) : latestInspection.status === "rectify" ? (
                           <div className="flex items-center gap-1.5 text-xs text-race-red">
                             <AlertTriangle className="h-3.5 w-3.5" />
-                            <span>待整改</span>
+                            <span>{STATUS_LABELS.rectify}</span>
                             {latestInspection.rectifyCount > 0 && (
                               <span className="text-race-orange">
                                 ({latestInspection.rectifyCount}次)
@@ -360,7 +350,7 @@ export function TechBikes() {
                         ) : (
                           <div className="flex items-center gap-1.5 text-xs text-race-orange">
                             <RefreshCw className="h-3.5 w-3.5" />
-                            <span>待检录</span>
+                            <span>{STATUS_LABELS.pending}</span>
                           </div>
                         )}
                       </div>
@@ -413,8 +403,8 @@ export function TechBikes() {
                 }
                 className="input-field"
               >
-                <option value="track">场地车</option>
-                <option value="road">公路车</option>
+                <option value="track">{BIKE_TYPE_LABELS.track}</option>
+                <option value="road">{BIKE_TYPE_LABELS.road}</option>
               </select>
             </div>
           </div>

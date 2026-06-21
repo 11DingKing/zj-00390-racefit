@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ClipboardCheck,
   CheckCircle,
   AlertTriangle,
   Clock,
@@ -12,6 +11,11 @@ import {
 import { StatusBadge } from "@/components/StatusBadge";
 import { inspectionApi, athleteApi, bikeApi } from "@/lib/api";
 import type { Inspection } from "../../shared/types";
+import {
+  INSPECTION_ITEM_LABELS,
+  BIKE_TYPE_LABELS,
+  getFailedItems,
+} from "../../shared/rules";
 
 export function TechDashboard() {
   const navigate = useNavigate();
@@ -125,31 +129,18 @@ export function TechDashboard() {
               </div>
               {inspection.status === "rectify" && (
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {!inspection.items.weight.pass && (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red">
-                      重量
+                  {getFailedItems(inspection.items).map((fail) => (
+                    <span
+                      key={fail.field}
+                      className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red"
+                    >
+                      {
+                        INSPECTION_ITEM_LABELS[
+                          fail.field as keyof typeof INSPECTION_ITEM_LABELS
+                        ]
+                      }
                     </span>
-                  )}
-                  {!inspection.items.dimensions.pass && (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red">
-                      尺寸
-                    </span>
-                  )}
-                  {!inspection.items.brakes.pass && (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red">
-                      刹车
-                    </span>
-                  )}
-                  {!inspection.items.tirePressure.pass && (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red">
-                      胎压
-                    </span>
-                  )}
-                  {!inspection.items.serialNumber.pass && (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red">
-                      编号
-                    </span>
-                  )}
+                  ))}
                 </div>
               )}
             </div>
@@ -244,8 +235,7 @@ export function TechDashboard() {
                   <option value="">请选择车辆</option>
                   {bikes.map((bike) => (
                     <option key={bike.id} value={bike.id}>
-                      {bike.frameNumber} (
-                      {bike.type === "track" ? "场地车" : "公路车"})
+                      {bike.frameNumber} ({BIKE_TYPE_LABELS[bike.type]})
                     </option>
                   ))}
                 </select>

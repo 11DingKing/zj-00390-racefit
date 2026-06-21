@@ -8,13 +8,17 @@ import {
   User as UserIcon,
   Shield,
   AlertTriangle,
-  CheckCircle,
   RefreshCw,
 } from "lucide-react";
 import { athleteApi, bikeApi, inspectionApi } from "@/lib/api";
 import { Modal } from "@/components/Modal";
 import { useAuthStore } from "@/store/auth";
 import type { Athlete, Discipline, Bike, Inspection } from "../../shared/types";
+import {
+  DISCIPLINE_LABELS,
+  STATUS_LABELS,
+  getAthleteBike,
+} from "../../shared/rules";
 
 interface AthleteFormData {
   name: string;
@@ -126,8 +130,8 @@ export function CoachAthletes() {
       ? athletes
       : athletes.filter((a) => a.discipline === filter);
 
-  const getAthleteBike = (athleteId: number): Bike | undefined => {
-    return bikes.find((b) => b.athleteId === athleteId);
+  const getAthleteBikeLocal = (athleteId: number): Bike | undefined => {
+    return getAthleteBike({ id: athleteId } as Athlete, bikes);
   };
 
   const getLatestInspection = (bikeId: number): Inspection | undefined => {
@@ -172,7 +176,7 @@ export function CoachAthletes() {
                 : "bg-slate-800/50 text-slate-400 border border-transparent hover:text-slate-200"
             }`}
           >
-            {f === "all" ? "全部" : f === "track" ? "场地赛" : "公路赛"}
+            {f === "all" ? "全部" : DISCIPLINE_LABELS[f]}
           </button>
         ))}
         <span className="ml-auto text-sm text-slate-500 self-center">
@@ -203,7 +207,7 @@ export function CoachAthletes() {
                         : "bg-race-blue/10 text-race-blue"
                     }`}
                   >
-                    {athlete.discipline === "track" ? "场地赛" : "公路赛"}
+                    {DISCIPLINE_LABELS[athlete.discipline]}
                   </span>
                 </div>
               </div>
@@ -271,7 +275,7 @@ export function CoachAthletes() {
 
             <div className="mt-4 pt-4 border-t border-slate-700/50">
               {(() => {
-                const bike = getAthleteBike(athlete.id);
+                const bike = getAthleteBikeLocal(athlete.id);
                 if (!bike) {
                   return <p className="text-xs text-slate-600">未分配车辆</p>;
                 }
@@ -303,7 +307,7 @@ export function CoachAthletes() {
                     ) : insp.status === "rectify" ? (
                       <div className="flex items-center gap-1 text-xs text-race-red">
                         <AlertTriangle className="h-3 w-3" />
-                        <span>待整改</span>
+                        <span>{STATUS_LABELS.rectify}</span>
                         {insp.rectifyCount > 0 && (
                           <span className="text-race-orange">
                             ({insp.rectifyCount}次)
@@ -313,7 +317,7 @@ export function CoachAthletes() {
                     ) : (
                       <div className="flex items-center gap-1 text-xs text-race-orange">
                         <RefreshCw className="h-3 w-3" />
-                        <span>待检录</span>
+                        <span>{STATUS_LABELS.pending}</span>
                       </div>
                     )}
                   </div>
@@ -387,8 +391,8 @@ export function CoachAthletes() {
               }
               className="input-field"
             >
-              <option value="track">场地赛</option>
-              <option value="road">公路赛</option>
+              <option value="track">{DISCIPLINE_LABELS.track}</option>
+              <option value="road">{DISCIPLINE_LABELS.road}</option>
             </select>
           </div>
 

@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import { Bike, User, GitBranch, ArrowRight } from 'lucide-react';
 import { athleteApi, bikeApi } from '@/lib/api';
 import type { Athlete, Bike as BikeType } from '../../shared/types';
+import {
+  getMatchedBikes,
+  getUnmatchedBikes,
+  getAthleteBike,
+  DISCIPLINE_LABELS,
+} from '../../shared/rules';
 
 export function CoachMatching() {
   const [athletes, setAthletes] = useState<(Athlete & { bike?: BikeType })[]>([]);
@@ -18,7 +24,7 @@ export function CoachMatching() {
 
         const athletesWithBikes = athletesData.map((a) => ({
           ...a,
-          bike: bikesData.find((b) => b.athleteId === a.id),
+          bike: getAthleteBike(a, bikesData),
         }));
 
         setAthletes(athletesWithBikes);
@@ -30,7 +36,8 @@ export function CoachMatching() {
     loadData();
   }, []);
 
-  const unmatchedBikes = bikes.filter((b) => !b.athleteId);
+  const matchedBikes = getMatchedBikes(bikes);
+  const unmatchedBikes = getUnmatchedBikes(bikes);
 
   if (loading) {
     return (
@@ -56,7 +63,7 @@ export function CoachMatching() {
         <div className="metal-card">
           <p className="label-text mb-2">已匹配车辆</p>
           <p className="value-text text-3xl font-bold text-race-green">
-            {athletes.filter((a) => a.bike).length}
+            {matchedBikes.length}
           </p>
           <div className="h-0.5 scale-line mt-3" />
         </div>
@@ -76,7 +83,7 @@ export function CoachMatching() {
               匹配关系
             </h2>
             <span className="text-xs text-slate-500">
-              {athletes.filter((a) => a.bike).length} / {athletes.length} 已匹配
+              {matchedBikes.length} / {athletes.length} 已匹配
             </span>
           </div>
 
@@ -95,7 +102,7 @@ export function CoachMatching() {
                     <div className="flex-1">
                       <p className="font-medium text-slate-200">{athlete.name}</p>
                       <p className="text-xs text-slate-500">
-                        {athlete.discipline === 'track' ? '场地赛' : '公路赛'} · {athlete.height}cm
+                        {DISCIPLINE_LABELS[athlete.discipline]} · {athlete.height}cm
                       </p>
                     </div>
                   </div>
