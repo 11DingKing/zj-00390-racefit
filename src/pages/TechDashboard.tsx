@@ -1,17 +1,25 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ClipboardCheck, CheckCircle, AlertTriangle, Clock, Plus, RefreshCw } from 'lucide-react';
-import { StatusBadge } from '@/components/StatusBadge';
-import { inspectionApi, athleteApi, bikeApi } from '@/lib/api';
-import type { Inspection } from '../../shared/types';
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ClipboardCheck,
+  CheckCircle,
+  AlertTriangle,
+  Clock,
+  Plus,
+  RefreshCw,
+  Shield,
+} from "lucide-react";
+import { StatusBadge } from "@/components/StatusBadge";
+import { inspectionApi, athleteApi, bikeApi } from "@/lib/api";
+import type { Inspection } from "../../shared/types";
 
 export function TechDashboard() {
   const navigate = useNavigate();
   const [inspections, setInspections] = useState<Inspection[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [selectedBike, setSelectedBike] = useState<number | ''>('');
-  const [selectedAthlete, setSelectedAthlete] = useState<number | ''>('');
+  const [selectedBike, setSelectedBike] = useState<number | "">("");
+  const [selectedAthlete, setSelectedAthlete] = useState<number | "">("");
   const [athletes, setAthletes] = useState<any[]>([]);
   const [bikes, setBikes] = useState<any[]>([]);
 
@@ -35,9 +43,9 @@ export function TechDashboard() {
     loadData();
   }, []);
 
-  const pending = inspections.filter((i) => i.status === 'pending');
-  const passed = inspections.filter((i) => i.status === 'passed');
-  const rectify = inspections.filter((i) => i.status === 'rectify');
+  const pending = inspections.filter((i) => i.status === "pending");
+  const passed = inspections.filter((i) => i.status === "passed");
+  const rectify = inspections.filter((i) => i.status === "rectify");
 
   const handleCreateInspection = async () => {
     if (!selectedBike || !selectedAthlete) return;
@@ -47,11 +55,11 @@ export function TechDashboard() {
         athleteId: selectedAthlete,
       });
       setShowCreateModal(false);
-      setSelectedBike('');
-      setSelectedAthlete('');
+      setSelectedBike("");
+      setSelectedAthlete("");
       loadData();
     } catch (err) {
-      alert('创建失败');
+      alert("创建失败");
     }
   };
 
@@ -69,51 +77,90 @@ export function TechDashboard() {
     emptyText: string;
   }) => (
     <div className="metal-card flex flex-col h-full">
-      <div className={`flex items-center gap-2 mb-4 pb-3 border-b border-slate-700/50`}>
-        <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${colorClass}`}>
+      <div
+        className={`flex items-center gap-2 mb-4 pb-3 border-b border-slate-700/50`}
+      >
+        <div
+          className={`flex h-8 w-8 items-center justify-center rounded-lg ${colorClass}`}
+        >
           <Icon className="h-4 w-4" />
         </div>
         <h3 className="font-display font-semibold text-slate-100">{title}</h3>
-        <span className="ml-auto text-sm text-slate-500">
-          {items.length}
-        </span>
+        <span className="ml-auto text-sm text-slate-500">{items.length}</span>
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto max-h-[400px]">
         {items.length > 0 ? (
           items.map((inspection, idx) => (
-          <div
-            key={inspection.id}
-            className="p-3 rounded-lg bg-slate-800/30 hover:bg-slate-800/50 cursor-pointer transition-colors"
-            onClick={() => navigate(`/tech/inspection/${inspection.id}`)}
-            style={{ animationDelay: `${0.05 * idx}s` }}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <p className="text-sm font-medium text-slate-200">
-                  {inspection.athlete?.name}
-                </p>
-                <p className="text-xs font-mono text-slate-500">
-                  {inspection.bike?.frameNumber}
-                </p>
+            <div
+              key={inspection.id}
+              className="p-3 rounded-lg bg-slate-800/30 hover:bg-slate-800/50 cursor-pointer transition-colors"
+              onClick={() => navigate(`/tech/inspection/${inspection.id}`)}
+              style={{ animationDelay: `${0.05 * idx}s` }}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <div>
+                  <p className="text-sm font-medium text-slate-200">
+                    {inspection.athlete?.name}
+                  </p>
+                  <p className="text-xs font-mono text-slate-500">
+                    {inspection.bike?.frameNumber}
+                  </p>
+                </div>
+                <StatusBadge status={inspection.status} size="sm" />
               </div>
-              <StatusBadge status={inspection.status} size="sm" />
+              <div className="flex items-center gap-3">
+                {inspection.rectifyCount > 0 && (
+                  <div className="flex items-center gap-1 text-xs text-race-orange">
+                    <RefreshCw className="h-3 w-3" />
+                    整改 {inspection.rectifyCount} 次
+                  </div>
+                )}
+                {inspection.status === "passed" && (
+                  <div className="flex items-center gap-1 text-xs text-race-green">
+                    <Shield className="h-3 w-3" />
+                    系统校验通过
+                  </div>
+                )}
+              </div>
+              {inspection.status === "rectify" && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {!inspection.items.weight.pass && (
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red">
+                      重量
+                    </span>
+                  )}
+                  {!inspection.items.dimensions.pass && (
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red">
+                      尺寸
+                    </span>
+                  )}
+                  {!inspection.items.brakes.pass && (
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red">
+                      刹车
+                    </span>
+                  )}
+                  {!inspection.items.tirePressure.pass && (
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red">
+                      胎压
+                    </span>
+                  )}
+                  {!inspection.items.serialNumber.pass && (
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-race-red/10 text-race-red">
+                      编号
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-            {inspection.rectifyCount > 0 && (
-              <div className="flex items-center gap-1 text-xs text-slate-500">
-                <RefreshCw className="h-3 w-3" />
-                已整改 {inspection.rectifyCount} 次
-              </div>
-            )}
+          ))
+        ) : (
+          <div className="text-center py-8 text-slate-500 text-sm">
+            {emptyText}
           </div>
-        ))
-      ) : (
-        <div className="text-center py-8 text-slate-500 text-sm">
-          {emptyText}
-        </div>
-      )}
+        )}
+      </div>
     </div>
-  </div>
   );
 
   if (loading) {
@@ -131,7 +178,9 @@ export function TechDashboard() {
           <h1 className="font-display text-2xl font-bold text-slate-100 mb-2">
             检录工作台
           </h1>
-          <p className="text-slate-400 text-sm">赛前器材检录与整改管理</p>
+          <p className="text-slate-400 text-sm">
+            赛前器材检录与整改管理 · 系统强制校验
+          </p>
         </div>
         <button
           onClick={() => setShowCreateModal(true)}
@@ -196,7 +245,7 @@ export function TechDashboard() {
                   {bikes.map((bike) => (
                     <option key={bike.id} value={bike.id}>
                       {bike.frameNumber} (
-                      {bike.type === 'track' ? '场地车' : '公路车'})
+                      {bike.type === "track" ? "场地车" : "公路车"})
                     </option>
                   ))}
                 </select>

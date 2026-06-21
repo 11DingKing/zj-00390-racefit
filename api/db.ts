@@ -121,6 +121,12 @@ function initDb() {
 
   db.exec(initSql);
 
+  const columns = db.prepare("PRAGMA table_info(inspections)").all() as any[];
+  const columnNames = columns.map((c) => c.name);
+  if (!columnNames.includes("serial_number_observed")) {
+    db.exec("ALTER TABLE inspections ADD COLUMN serial_number_observed TEXT");
+  }
+
   const userCount = db.prepare("SELECT COUNT(*) as count FROM users").get() as {
     count: number;
   };

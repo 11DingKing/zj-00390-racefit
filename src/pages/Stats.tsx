@@ -40,6 +40,7 @@ const FIELD_LABELS: Record<string, string> = {
   seatHeight: "座高",
   tirePressure: "胎压",
   brakes: "刹车",
+  serialNumber: "编号一致性",
 };
 
 export function Stats() {

@@ -1,9 +1,20 @@
-import { useEffect, useState } from 'react';
-import { Plus, Edit2, Trash2, Ruler, Zap, User as UserIcon } from 'lucide-react';
-import { athleteApi } from '@/lib/api';
-import { Modal } from '@/components/Modal';
-import { useAuthStore } from '@/store/auth';
-import type { Athlete, Discipline } from '../../shared/types';
+import { useEffect, useState } from "react";
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  Ruler,
+  Zap,
+  User as UserIcon,
+  Shield,
+  AlertTriangle,
+  CheckCircle,
+  RefreshCw,
+} from "lucide-react";
+import { athleteApi, bikeApi, inspectionApi } from "@/lib/api";
+import { Modal } from "@/components/Modal";
+import { useAuthStore } from "@/store/auth";
+import type { Athlete, Discipline, Bike, Inspection } from "../../shared/types";
 
 interface AthleteFormData {
   name: string;
@@ -16,29 +27,37 @@ interface AthleteFormData {
 }
 
 const initialForm: AthleteFormData = {
-  name: '',
-  height: '',
-  armSpan: '',
-  discipline: 'track',
-  powerRangeMin: '',
-  powerRangeMax: '',
-  ridingPosition: '',
+  name: "",
+  height: "",
+  armSpan: "",
+  discipline: "track",
+  powerRangeMin: "",
+  powerRangeMax: "",
+  ridingPosition: "",
 };
 
 export function CoachAthletes() {
   const [athletes, setAthletes] = useState<Athlete[]>([]);
+  const [bikes, setBikes] = useState<Bike[]>([]);
+  const [inspections, setInspections] = useState<Inspection[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [formData, setFormData] = useState<AthleteFormData>(initialForm);
-  const [filter, setFilter] = useState<Discipline | 'all'>('all');
+  const [filter, setFilter] = useState<Discipline | "all">("all");
   const { user } = useAuthStore();
 
   const loadAthletes = async () => {
     setLoading(true);
     try {
-      const data = await athleteApi.getAll();
-      setAthletes(data);
+      const [athletesData, bikesData, inspectionsData] = await Promise.all([
+        athleteApi.getAll(),
+        bikeApi.getAll(),
+        inspectionApi.getAll(),
+      ]);
+      setAthletes(athletesData);
+      setBikes(bikesData);
+      setInspections(inspectionsData);
     } finally {
       setLoading(false);
     }
@@ -69,12 +88,12 @@ export function CoachAthletes() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('确定要删除该运动员档案吗？')) return;
+    if (!confirm("确定要删除该运动员档案吗？")) return;
     try {
       await athleteApi.remove(id);
       loadAthletes();
     } catch (err) {
-      alert('删除失败');
+      alert("删除失败");
     }
   };
 
@@ -98,13 +117,23 @@ export function CoachAthletes() {
       setModalOpen(false);
       loadAthletes();
     } catch (err) {
-      alert('保存失败');
+      alert("保存失败");
     }
   };
 
-  const filteredAthletes = filter === 'all'
-    ? athletes
-    : athletes.filter((a) => a.discipline === filter);
+  const filteredAthletes =
+    filter === "all"
+      ? athletes
+      : athletes.filter((a) => a.discipline === filter);
+
+  const getAthleteBike = (athleteId: number): Bike | undefined => {
+    return bikes.find((b) => b.athleteId === athleteId);
+  };
+
+  const getLatestInspection = (bikeId: number): Inspection | undefined => {
+    const bikeInspections = inspections.filter((i) => i.bikeId === bikeId);
+    return bikeInspections.length > 0 ? bikeInspections[0] : undefined;
+  };
 
   if (loading) {
     return (
@@ -118,27 +147,32 @@ export function CoachAthletes() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-100 mb-2">运动员管理</h1>
+          <h1 className="font-display text-2xl font-bold text-slate-100 mb-2">
+            运动员管理
+          </h1>
           <p className="text-slate-400 text-sm">管理运动员档案与身体参数</p>
         </div>
-        <button onClick={handleOpenCreate} className="btn-primary flex items-center gap-2">
+        <button
+          onClick={handleOpenCreate}
+          className="btn-primary flex items-center gap-2"
+        >
           <Plus className="h-4 w-4" />
           新建运动员
         </button>
       </div>
 
       <div className="flex gap-2 mb-6">
-        {(['all', 'track', 'road'] as const).map((f) => (
+        {(["all", "track", "road"] as const).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
               filter === f
-                ? 'bg-race-green/10 text-race-green border border-race-green/30'
-                : 'bg-slate-800/50 text-slate-400 border border-transparent hover:text-slate-200'
+                ? "bg-race-green/10 text-race-green border border-race-green/30"
+                : "bg-slate-800/50 text-slate-400 border border-transparent hover:text-slate-200"
             }`}
           >
-            {f === 'all' ? '全部' : f === 'track' ? '场地赛' : '公路赛'}
+            {f === "all" ? "全部" : f === "track" ? "场地赛" : "公路赛"}
           </button>
         ))}
         <span className="ml-auto text-sm text-slate-500 self-center">
@@ -159,13 +193,17 @@ export function CoachAthletes() {
                   <UserIcon className="h-6 w-6 text-slate-300" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-slate-100">{athlete.name}</h3>
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                    athlete.discipline === 'track'
-                      ? 'bg-race-orange/10 text-race-orange'
-                      : 'bg-race-blue/10 text-race-blue'
-                  }`}>
-                    {athlete.discipline === 'track' ? '场地赛' : '公路赛'}
+                  <h3 className="font-semibold text-slate-100">
+                    {athlete.name}
+                  </h3>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                      athlete.discipline === "track"
+                        ? "bg-race-orange/10 text-race-orange"
+                        : "bg-race-blue/10 text-race-blue"
+                    }`}
+                  >
+                    {athlete.discipline === "track" ? "场地赛" : "公路赛"}
                   </span>
                 </div>
               </div>
@@ -225,14 +263,62 @@ export function CoachAthletes() {
 
               <div>
                 <p className="label-text mb-1">常用骑姿</p>
-                <p className="text-sm text-slate-300">{athlete.ridingPosition}</p>
+                <p className="text-sm text-slate-300">
+                  {athlete.ridingPosition}
+                </p>
               </div>
             </div>
 
             <div className="mt-4 pt-4 border-t border-slate-700/50">
-              <p className="text-xs text-slate-500">
-                建档于 {new Date(athlete.createdAt).toLocaleDateString('zh-CN')}
-              </p>
+              {(() => {
+                const bike = getAthleteBike(athlete.id);
+                if (!bike) {
+                  return <p className="text-xs text-slate-600">未分配车辆</p>;
+                }
+                const insp = getLatestInspection(bike.id);
+                if (!insp) {
+                  return (
+                    <p className="text-xs text-slate-600">
+                      车辆{" "}
+                      <span className="font-mono text-slate-500">
+                        {bike.frameNumber}
+                      </span>{" "}
+                      · 未检录
+                    </p>
+                  );
+                }
+                return (
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-slate-500">
+                      车辆{" "}
+                      <span className="font-mono text-slate-400">
+                        {bike.frameNumber}
+                      </span>
+                    </p>
+                    {insp.status === "passed" ? (
+                      <div className="flex items-center gap-1 text-xs text-race-green">
+                        <Shield className="h-3 w-3" />
+                        <span>校验通过</span>
+                      </div>
+                    ) : insp.status === "rectify" ? (
+                      <div className="flex items-center gap-1 text-xs text-race-red">
+                        <AlertTriangle className="h-3 w-3" />
+                        <span>待整改</span>
+                        {insp.rectifyCount > 0 && (
+                          <span className="text-race-orange">
+                            ({insp.rectifyCount}次)
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1 text-xs text-race-orange">
+                        <RefreshCw className="h-3 w-3" />
+                        <span>待检录</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         ))}
@@ -241,7 +327,7 @@ export function CoachAthletes() {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editingId ? '编辑运动员' : '新建运动员'}
+        title={editingId ? "编辑运动员" : "新建运动员"}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -249,7 +335,9 @@ export function CoachAthletes() {
             <input
               type="text"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
               className="input-field"
               placeholder="输入运动员姓名"
               required
@@ -263,7 +351,9 @@ export function CoachAthletes() {
                 type="number"
                 step="0.1"
                 value={formData.height}
-                onChange={(e) => setFormData({ ...formData, height: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, height: e.target.value })
+                }
                 className="input-field"
                 placeholder="182.5"
                 required
@@ -275,7 +365,9 @@ export function CoachAthletes() {
                 type="number"
                 step="0.1"
                 value={formData.armSpan}
-                onChange={(e) => setFormData({ ...formData, armSpan: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, armSpan: e.target.value })
+                }
                 className="input-field"
                 placeholder="184.0"
                 required
@@ -287,7 +379,12 @@ export function CoachAthletes() {
             <label className="label-text block mb-1.5">项目类型</label>
             <select
               value={formData.discipline}
-              onChange={(e) => setFormData({ ...formData, discipline: e.target.value as Discipline })}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  discipline: e.target.value as Discipline,
+                })
+              }
               className="input-field"
             >
               <option value="track">场地赛</option>
@@ -301,7 +398,9 @@ export function CoachAthletes() {
               <input
                 type="number"
                 value={formData.powerRangeMin}
-                onChange={(e) => setFormData({ ...formData, powerRangeMin: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, powerRangeMin: e.target.value })
+                }
                 className="input-field"
                 placeholder="350"
                 required
@@ -312,7 +411,9 @@ export function CoachAthletes() {
               <input
                 type="number"
                 value={formData.powerRangeMax}
-                onChange={(e) => setFormData({ ...formData, powerRangeMax: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, powerRangeMax: e.target.value })
+                }
                 className="input-field"
                 placeholder="1450"
                 required
@@ -325,7 +426,9 @@ export function CoachAthletes() {
             <input
               type="text"
               value={formData.ridingPosition}
-              onChange={(e) => setFormData({ ...formData, ridingPosition: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, ridingPosition: e.target.value })
+              }
               className="input-field"
               placeholder="低趴竞速姿势"
               required
@@ -341,7 +444,7 @@ export function CoachAthletes() {
               取消
             </button>
             <button type="submit" className="btn-primary flex-1">
-              {editingId ? '保存修改' : '创建档案'}
+              {editingId ? "保存修改" : "创建档案"}
             </button>
           </div>
         </form>

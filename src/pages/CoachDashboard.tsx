@@ -1,9 +1,22 @@
-import { useEffect, useState } from 'react';
-import { Users, Bike as BikeIcon, CheckCircle, AlertTriangle, TrendingUp } from 'lucide-react';
-import { StatCard } from '@/components/StatCard';
-import { StatusBadge } from '@/components/StatusBadge';
-import { athleteApi, bikeApi, inspectionApi, statsApi } from '@/lib/api';
-import type { Athlete, Bike, Inspection, StatsPassRate } from '../../shared/types';
+import { useEffect, useState } from "react";
+import {
+  Users,
+  Bike as BikeIcon,
+  CheckCircle,
+  AlertTriangle,
+  TrendingUp,
+  Shield,
+  RefreshCw,
+} from "lucide-react";
+import { StatCard } from "@/components/StatCard";
+import { StatusBadge } from "@/components/StatusBadge";
+import { athleteApi, bikeApi, inspectionApi, statsApi } from "@/lib/api";
+import type {
+  Athlete,
+  Bike,
+  Inspection,
+  StatsPassRate,
+} from "../../shared/types";
 
 export function CoachDashboard() {
   const [stats, setStats] = useState<StatsPassRate | null>(null);
@@ -15,12 +28,13 @@ export function CoachDashboard() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [statsData, athletesData, bikesData, inspectionsData] = await Promise.all([
-          statsApi.getPassRate(),
-          athleteApi.getAll(),
-          bikeApi.getAll(),
-          inspectionApi.getAll(),
-        ]);
+        const [statsData, athletesData, bikesData, inspectionsData] =
+          await Promise.all([
+            statsApi.getPassRate(),
+            athleteApi.getAll(),
+            bikeApi.getAll(),
+            inspectionApi.getAll(),
+          ]);
         setStats(statsData);
         setAthletes(athletesData);
         setBikes(bikesData);
@@ -33,8 +47,8 @@ export function CoachDashboard() {
   }, []);
 
   const matchedBikes = bikes.filter((b) => b.athleteId !== null);
-  const pendingInspections = inspections.filter((i) => i.status === 'pending');
-  const rectifyInspections = inspections.filter((i) => i.status === 'rectify');
+  const pendingInspections = inspections.filter((i) => i.status === "pending");
+  const rectifyInspections = inspections.filter((i) => i.status === "rectify");
 
   if (loading) {
     return (
@@ -47,8 +61,12 @@ export function CoachDashboard() {
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h1 className="font-display text-2xl font-bold text-slate-100 mb-2">教练仪表盘</h1>
-        <p className="text-slate-400 text-sm">实时查看团队器材状态与运动员匹配情况</p>
+        <h1 className="font-display text-2xl font-bold text-slate-100 mb-2">
+          教练仪表盘
+        </h1>
+        <p className="text-slate-400 text-sm">
+          实时查看团队器材状态与运动员匹配情况
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 animate-stagger">
@@ -83,8 +101,12 @@ export function CoachDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="metal-card">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg font-semibold text-slate-100">人车匹配情况</h2>
-            <span className="text-xs text-slate-500">{matchedBikes.length}/{bikes.length} 已分配</span>
+            <h2 className="font-display text-lg font-semibold text-slate-100">
+              人车匹配情况
+            </h2>
+            <span className="text-xs text-slate-500">
+              {matchedBikes.length}/{bikes.length} 已分配
+            </span>
           </div>
           <div className="space-y-3">
             {bikes.slice(0, 5).map((bike, idx) => (
@@ -98,16 +120,21 @@ export function CoachDashboard() {
                     <BikeIcon className="h-4 w-4 text-slate-400" />
                   </div>
                   <div>
-                    <p className="font-mono text-sm text-slate-200">{bike.frameNumber}</p>
+                    <p className="font-mono text-sm text-slate-200">
+                      {bike.frameNumber}
+                    </p>
                     <p className="text-xs text-slate-500">
-                      {bike.type === 'track' ? '场地车' : '公路车'} · {bike.weight.toFixed(3)}kg
+                      {bike.type === "track" ? "场地车" : "公路车"} ·{" "}
+                      {bike.weight.toFixed(3)}kg
                     </p>
                   </div>
                 </div>
                 <div className="text-right">
                   {bike.athlete ? (
                     <>
-                      <p className="text-sm text-slate-200">{bike.athlete.name}</p>
+                      <p className="text-sm text-slate-200">
+                        {bike.athlete.name}
+                      </p>
                       <p className="text-xs text-race-green">已匹配</p>
                     </>
                   ) : (
@@ -121,8 +148,17 @@ export function CoachDashboard() {
 
         <div className="metal-card">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg font-semibold text-slate-100">最新检录状态</h2>
-            <span className="text-xs text-slate-500">共 {inspections.length} 条</span>
+            <h2 className="font-display text-lg font-semibold text-slate-100">
+              最新检录状态
+            </h2>
+            <div className="flex items-center gap-2">
+              <Shield className="h-3.5 w-3.5 text-race-blue" />
+              <span className="text-xs text-slate-500">系统校验</span>
+              <span className="text-xs text-slate-600 mx-1">·</span>
+              <span className="text-xs text-slate-500">
+                共 {inspections.length} 条
+              </span>
+            </div>
           </div>
           <div className="space-y-3">
             {inspections.slice(0, 5).map((inspection, idx) => (
@@ -146,9 +182,13 @@ export function CoachDashboard() {
                 </div>
                 <div className="flex items-center gap-2">
                   {inspection.rectifyCount > 0 && (
-                    <span className="text-xs text-slate-500">
-                      整改 {inspection.rectifyCount} 次
+                    <span className="flex items-center gap-1 text-xs text-race-orange">
+                      <RefreshCw className="h-3 w-3" />
+                      {inspection.rectifyCount}次
                     </span>
+                  )}
+                  {inspection.status === "passed" && (
+                    <Shield className="h-3.5 w-3.5 text-race-green" />
                   )}
                   <StatusBadge status={inspection.status} size="sm" />
                 </div>
@@ -160,7 +200,9 @@ export function CoachDashboard() {
 
       <div className="mt-6 metal-card">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-display text-lg font-semibold text-slate-100">功率区间分布</h2>
+          <h2 className="font-display text-lg font-semibold text-slate-100">
+            功率区间分布
+          </h2>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           {athletes.map((athlete, idx) => (
@@ -174,7 +216,7 @@ export function CoachDashboard() {
                 <div className="flex justify-between text-xs">
                   <span className="text-slate-500">项目</span>
                   <span className="text-slate-300">
-                    {athlete.discipline === 'track' ? '场地赛' : '公路赛'}
+                    {athlete.discipline === "track" ? "场地赛" : "公路赛"}
                   </span>
                 </div>
                 <div className="flex justify-between text-xs">

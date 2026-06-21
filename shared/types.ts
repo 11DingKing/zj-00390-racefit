@@ -58,7 +58,33 @@ export interface InspectionItems {
     rear: number | null;
     note?: string;
   };
-  serialNumber: { pass: boolean; note?: string };
+  serialNumber: { pass: boolean; observedFrameNumber?: string; note?: string };
+}
+
+export interface InspectionRuleLimit {
+  min: number;
+  max: number;
+  label: string;
+}
+
+export interface InspectionRules {
+  weight: Record<Discipline, InspectionRuleLimit>;
+  dimensions: {
+    wheelBase: Record<Discipline, InspectionRuleLimit>;
+    headTubeAngle: Record<Discipline, InspectionRuleLimit>;
+    seatTubeAngle: Record<Discipline, InspectionRuleLimit>;
+  };
+  tirePressure: Record<
+    Discipline,
+    { front: InspectionRuleLimit; rear: InspectionRuleLimit }
+  >;
+  serialNumber: { mustMatch: boolean };
+}
+
+export interface InspectionValidationResult {
+  item: keyof InspectionItems;
+  pass: boolean;
+  reason?: string;
 }
 
 export interface Inspection {

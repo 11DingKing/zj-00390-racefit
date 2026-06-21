@@ -68,6 +68,7 @@ export const inspectionApi = {
       .then((r) => r.data),
   getOne: (id: number) =>
     api.get<Inspection>(`/inspections/${id}`).then((r) => r.data),
+  getRules: () => api.get("/inspections/rules").then((r) => r.data),
   create: (data: { bikeId: number; athleteId: number }) =>
     api.post<Inspection>("/inspections", data).then((r) => r.data),
   update: (id: number, items: InspectionItems) =>
